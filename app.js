@@ -184,7 +184,7 @@ function nuevoPunto(pos) {
   var c = pos.coords;
 
   // Filtro 1: lecturas imprecisas (peor de 30 metros)
-  if (c.accuracy > 30) {
+  if (c.accuracy > 20) {
     avisar('Señal GPS débil (±' + Math.round(c.accuracy) + ' m). Esperando mejor señal…');
     return;
   }
@@ -206,7 +206,7 @@ function nuevoPunto(pos) {
     var segundos = (p.t - ultimo.t) / 1000;
 
     // Filtro 2: temblor del GPS cuando estás parado (menos de 4 m)
-    if (d < 4) return;
+    if (d < Math.max(8, c.accuracy)) return;
     // Filtro 3: saltos imposibles (más de 12 m/s, unos 43 km/h)
     if (segundos > 0 && d / segundos > 12) return;
 
