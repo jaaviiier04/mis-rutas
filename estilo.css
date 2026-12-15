@@ -93,7 +93,7 @@ html, body {
 .gris { background: #4a4a55; }
 .rojo { background: #b3261e; }
 
-/* Ventana para recuperar una ruta interrumpida */
+/* Ventanas: recuperar ruta y terminar ruta */
 #recuperar, #fin {
   position: absolute;
   z-index: 2000;
