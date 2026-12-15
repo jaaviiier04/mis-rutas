@@ -1,0 +1,125 @@
+:root {
+  --fondo: #1a1a1f;
+  --tarjeta: #26262d;
+  --texto: #f2f2f5;
+  --texto-suave: #a9a9b5;
+  --rosa: #e91e8c;
+  --rosa-claro: #ff6fb5;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+#mapa {
+  position: absolute;
+  inset: 0;
+}
+
+/* Recuadros de distancia y tiempo, arriba */
+#panel {
+  position: absolute;
+  z-index: 1000;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 12px;
+}
+
+.dato {
+  flex: 1;
+  background: var(--tarjeta);
+  color: var(--texto);
+  border: 2px solid var(--rosa);
+  border-radius: 14px;
+  padding: 10px 12px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+}
+
+.dato span {
+  display: block;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.dato strong {
+  font-size: 28px;
+  color: var(--rosa-claro);
+}
+
+/* Mensajes de aviso */
+#mensaje {
+  position: absolute;
+  z-index: 1000;
+  top: 96px;
+  left: 12px;
+  right: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--tarjeta);
+  color: var(--texto);
+  font-size: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+}
+
+/* Botones grandes, abajo */
+#controles {
+  position: absolute;
+  z-index: 1000;
+  left: 12px;
+  right: 12px;
+  bottom: 20px;
+  display: flex;
+  gap: 12px;
+}
+
+.boton {
+  flex: 1;
+  padding: 20px 8px;
+  font-size: 20px;
+  font-weight: bold;
+  border: 0;
+  border-radius: 16px;
+  color: #fff;
+}
+
+.rosa { background: var(--rosa); }
+.gris { background: #4a4a55; }
+.rojo { background: #b3261e; }
+
+/* Ventana para recuperar una ruta interrumpida */
+#recuperar {
+  position: absolute;
+  z-index: 2000;
+  left: 16px;
+  right: 16px;
+  top: 30%;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--tarjeta);
+  color: var(--texto);
+  border: 2px solid var(--rosa);
+  font-size: 18px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .7);
+}
+
+#recuperar .boton {
+  margin-top: 12px;
+  width: 100%;
+}
+
+/* Para esconder cosas */
+.oculto {
+  display: none !important;
+}
+
+/* Mapa oscuro: oscurece los cuadros del mapa */
+.leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9);
+}
