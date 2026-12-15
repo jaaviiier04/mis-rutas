@@ -35,7 +35,6 @@ var btnGuardar = document.getElementById('btnGuardar');
 var btnEliminar = document.getElementById('btnEliminar');
 var btnSeguir = document.getElementById('btnSeguir');
 
-
 function avisar(texto) {
   elMensaje.textContent = texto;
   elMensaje.classList.remove('oculto');
@@ -188,7 +187,7 @@ function errorGPS(err) {
 function nuevoPunto(pos) {
   var c = pos.coords;
 
-  // Filtro 1: lecturas imprecisas (peor de 30 metros)
+  // Filtro 1: lecturas imprecisas (peor de 20 metros)
   if (c.accuracy > 20) {
     avisar('Señal GPS débil (±' + Math.round(c.accuracy) + ' m). Esperando mejor señal…');
     return;
@@ -210,7 +209,7 @@ function nuevoPunto(pos) {
     var d = distanciaEntre(ultimo, p);
     var segundos = (p.t - ultimo.t) / 1000;
 
-    // Filtro 2: temblor del GPS cuando estás parado (menos de 4 m)
+    // Filtro 2: movimientos menores que el error del propio GPS
     if (d < Math.max(8, c.accuracy)) return;
     // Filtro 3: saltos imposibles (más de 12 m/s, unos 43 km/h)
     if (segundos > 0 && d / segundos > 12) return;
@@ -228,7 +227,7 @@ function nuevoPunto(pos) {
   actualizarPanel();
 }
 
-/* ===== BOTONES ===== */
+/* ===== BOTONES: INICIAR Y PAUSAR ===== */
 function iniciar() {
   if (!navigator.geolocation) {
     avisar('Tu navegador no permite usar el GPS.');
@@ -265,14 +264,15 @@ function pausar() {
   avisar('Grabación en pausa.');
 }
 
-function terminarAntiguo() {
-  if (!confirm('¿Terminar y guardar la ruta?')) return;
+/* ===== TERMINAR: GUARDAR, ELIMINAR O SEGUIR ===== */
+function terminar() {
+  if (estado === 'grabando') pausar();
+  elFin.classList.remove('oculto');
+}
 
-  if (estado === 'grabando') acumulado += Date.now() - inicioTramo;
+function guardarRuta() {
+  elFin.classList.add('oculto');
   estado = 'parado';
-  pararGPS();
-  soltarPantalla();
-  clearInterval(temporizador);
   actualizarBotones();
   actualizarPanel();
 
@@ -298,9 +298,29 @@ function terminarAntiguo() {
     });
 }
 
+function eliminarRuta() {
+  if (!confirm('¿Seguro que quieres eliminar esta ruta? No se podrá recuperar.')) return;
+  elFin.classList.add('oculto');
+  estado = 'parado';
+  puntos = [];
+  distancia = 0;
+  acumulado = 0;
+  linea.setLatLngs([]);
+  if (yo) { mapa.removeLayer(yo); yo = null; }
+  borrarGrabacion();
+  actualizarBotones();
+  actualizarPanel();
+  avisar('Ruta eliminada.');
+}
+
 btnIniciar.addEventListener('click', iniciar);
 btnPausar.addEventListener('click', pausar);
 btnTerminar.addEventListener('click', terminar);
+btnGuardar.addEventListener('click', guardarRuta);
+btnEliminar.addEventListener('click', eliminarRuta);
+btnSeguir.addEventListener('click', function () {
+  elFin.classList.add('oculto');
+});
 
 /* ===== RECUPERAR UNA RUTA INTERRUMPIDA ===== */
 function recuperar(meta, pts) {
@@ -354,59 +374,3 @@ abrirBD()
 
 actualizarBotones();
 actualizarPanel();
-
-
-/* ===== TERMINAR: GUARDAR, ELIMINAR O SEGUIR ===== */
-function terminar() {
-  if (estado === 'grabando') pausar();
-  elFin.classList.remove('oculto');
-}
-
-function guardarRuta() {
-  elFin.classList.add('oculto');
-  estado = 'parado';
-  actualizarBotones();
-  actualizarPanel();
-
-  if (puntos.length < 2) {
-    avisar('La ruta era demasiado corta y no se ha guardado.');
-    borrarGrabacion();
-    return;
-  }
-
-  var ruta = {
-    fecha: inicioRuta,
-    distancia: distancia,
-    duracion: acumulado,
-    puntos: puntos
-  };
-  operacion('rutas', 'readwrite', function (s) { return s.add(ruta); })
-    .then(borrarGrabacion)
-    .then(function () {
-      avisar('Ruta guardada: ' + formatoDistancia(distancia) + ' en ' + formatoTiempo(acumulado) + '.');
-    })
-    .catch(function () {
-      avisar('No he podido guardar la ruta. Tus puntos siguen a salvo, no cierres la app.');
-    });
-}
-
-function eliminarRuta() {
-  if (!confirm('¿Seguro que quieres eliminar esta ruta? No se podrá recuperar.')) return;
-  elFin.classList.add('oculto');
-  estado = 'parado';
-  puntos = [];
-  distancia = 0;
-  acumulado = 0;
-  linea.setLatLngs([]);
-  if (yo) { mapa.removeLayer(yo); yo = null; }
-  borrarGrabacion();
-  actualizarBotones();
-  actualizarPanel();
-  avisar('Ruta eliminada.');
-}
-
-btnGuardar.addEventListener('click', guardarRuta);
-btnEliminar.addEventListener('click', eliminarRuta);
-btnSeguir.addEventListener('click', function () {
-  elFin.classList.add('oculto');
-});
