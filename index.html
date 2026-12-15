@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis rutas</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body { height: 100%; margin: 0; font-family: sans-serif; }
+    #mapa { position: absolute; inset: 0; }
+    #boton {
+      position: absolute; z-index: 1000; left: 16px; right: 16px; bottom: 24px;
+      padding: 20px; font-size: 20px; font-weight: bold;
+      border: 0; border-radius: 16px; background: #1b7f3b; color: #fff;
+    }
+    #mensaje {
+      position: absolute; z-index: 1000; left: 16px; right: 16px; top: 16px;
+      padding: 12px; border-radius: 12px; background: #fff; color: #222;
+      font-size: 16px; display: none; box-shadow: 0 2px 8px rgba(0,0,0,.3);
+    }
+  </style>
+</head>
+<body>
+  <div id="mapa"></div>
+  <div id="mensaje"></div>
+  <button id="boton">📍 Dónde estoy</button>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Mapa inicial centrado en España
+    var mapa = L.map('mapa').setView([40.4168, -3.7038], 6);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap'
+    }).addTo(mapa);
+
+    var marcador = null;
+    var circulo = null;
+    var mensaje = document.getElementById('mensaje');
+
+    function avisar(texto) {
+      mensaje.textContent = texto;
+      mensaje.style.display = 'block';
+    }
+
+    document.getElementById('boton').addEventListener('click', function () {
+      mensaje.style.display = 'none';
+      avisar('Buscando tu ubicación…');
+      mapa.locate({ setView: true, maxZoom: 16, enableHighAccuracy: true });
+    });
+
+    mapa.on('locationfound', function (e) {
+      if (marcador) { mapa.removeLayer(marcador); mapa.removeLayer(circulo); }
+      marcador = L.marker(e.latlng).addTo(mapa);
+      circulo = L.circle(e.latlng, { radius: e.accuracy }).addTo(mapa);
+      avisar('Ubicación encontrada (precisión: ' + Math.round(e.accuracy) + ' m)');
+    });
+
+    mapa.on('locationerror', function () {
+      avisar('No he podido obtener tu ubicación. Revisa que el permiso de ubicación esté activado para este sitio.');
+    });
+  </script>
+</body>
+</html>
