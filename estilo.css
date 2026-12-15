@@ -94,7 +94,7 @@ html, body {
 .rojo { background: #b3261e; }
 
 /* Ventana para recuperar una ruta interrumpida */
-#recuperar {
+#recuperar, #fin {
   position: absolute;
   z-index: 2000;
   left: 16px;
@@ -109,7 +109,7 @@ html, body {
   box-shadow: 0 4px 16px rgba(0, 0, 0, .7);
 }
 
-#recuperar .boton {
+#recuperar .boton, #fin .boton {
   margin-top: 12px;
   width: 100%;
 }
