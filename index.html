@@ -8,6 +8,7 @@
   <title>Mis rutas</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="estilo.css?v=2">
+  <link rel="stylesheet" href="lista.css?v=1">
 </head>
 <body>
   <div id="mapa"></div>
@@ -15,6 +16,7 @@
   <div id="panel">
     <div class="dato"><span>Distancia</span><strong id="distancia">0 m</strong></div>
     <div class="dato"><span>Tiempo</span><strong id="tiempo">00:00:00</strong></div>
+    <button id="btnRutas" class="dato"><strong>☰</strong><span>Rutas</span></button>
   </div>
 
   <div id="mensaje" class="oculto"></div>
@@ -38,7 +40,16 @@
     <button id="btnDescartar" class="boton gris">Descartar</button>
   </div>
 
+  <div id="pantallaRutas" class="oculto">
+    <div id="cabeceraRutas">
+      <button id="btnVolver">← Mapa</button>
+      <h1>Mis rutas</h1>
+    </div>
+    <div id="listaRutas"></div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="app.js?v=2"></script>
+  <script src="lista.js?v=1"></script>
 </body>
 </html>
