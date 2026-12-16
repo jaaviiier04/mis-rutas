@@ -123,3 +123,24 @@ html, body {
 .leaflet-tile-pane {
   filter: invert(1) hue-rotate(180deg) brightness(.9) contrast(.9);
 }
+
+/* Botón para cambiar de mapa */
+#btnMapa {
+  position: absolute;
+  z-index: 1000;
+  top: 160px;
+  right: 12px;
+  padding: 12px 14px;
+  font-size: 16px;
+  font-weight: bold;
+  border: 2px solid var(--rosa);
+  border-radius: 14px;
+  background: var(--tarjeta);
+  color: var(--texto);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+}
+
+/* El mapa de senderos se ve con sus colores normales */
+#mapa.topo .leaflet-tile-pane {
+  filter: none;
+}
