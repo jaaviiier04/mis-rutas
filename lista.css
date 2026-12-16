@@ -145,3 +145,71 @@
   color: #fff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
 }
+
+/* Fecha */
+#inputFecha {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px;
+  font-size: 18px;
+  border: 2px solid var(--rosa);
+  border-radius: 14px;
+  background: var(--tarjeta);
+  color: var(--texto);
+  color-scheme: dark;
+}
+
+#contenidoDetalle label {
+  margin-top: 18px;
+}
+
+/* Botones de opción: estado y dificultad */
+.fila-opciones {
+  display: flex;
+  gap: 10px;
+}
+
+.opcion {
+  flex: 1;
+  padding: 16px 6px;
+  font-size: 17px;
+  font-weight: bold;
+  border: 2px solid #4a4a55;
+  border-radius: 14px;
+  background: var(--tarjeta);
+  color: var(--texto);
+}
+
+.opcion.activa {
+  border-color: var(--rosa);
+  background: var(--rosa);
+  color: #fff;
+}
+
+/* Estrellas */
+.estrellas {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+}
+
+.estrellas button {
+  flex: 1;
+  padding: 6px 0;
+  font-size: 40px;
+  line-height: 1;
+  border: 0;
+  background: none;
+  color: #4a4a55;
+}
+
+.estrellas button.llena {
+  color: #ffd54f;
+}
+
+/* Resumen en la lista */
+.ruta-tarjeta .resumen {
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--rosa-claro);
+}
