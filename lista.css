@@ -10,7 +10,7 @@
 }
 
 /* Pantalla de la lista, ocupa todo el móvil */
-#pantallaRutas {
+#pantallaRutas, #pantallaDetalle {
   position: fixed;
   inset: 0;
   z-index: 3000;
@@ -19,7 +19,7 @@
   overflow-y: auto;
 }
 
-#cabeceraRutas {
+#cabeceraRutas, #cabeceraDetalle {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -31,13 +31,13 @@
   border-bottom: 2px solid var(--rosa);
 }
 
-#cabeceraRutas h1 {
+#cabeceraRutas h1, #cabeceraDetalle h1 {
   margin: 0;
   font-size: 22px;
   color: var(--rosa-claro);
 }
 
-#btnVolver {
+#btnVolver, #btnCerrarDetalle {
   padding: 14px 16px;
   font-size: 18px;
   font-weight: bold;
@@ -76,4 +76,72 @@
   padding: 40px 16px;
   font-size: 18px;
   color: var(--texto-suave);
+}
+
+#pantallaDetalle {
+  z-index: 3100;
+}
+
+.ruta-tarjeta {
+  cursor: pointer;
+}
+
+.ruta-tarjeta .subfecha {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--texto-suave);
+}
+
+#contenidoDetalle {
+  padding: 16px;
+}
+
+#detalleDatos {
+  font-size: 17px;
+  color: var(--texto-suave);
+  margin-bottom: 16px;
+}
+
+#contenidoDetalle label {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+#inputNombre {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 16px;
+  font-size: 18px;
+  border: 2px solid var(--rosa);
+  border-radius: 14px;
+  background: var(--tarjeta);
+  color: var(--texto);
+}
+
+#contenidoDetalle .boton {
+  width: 100%;
+  margin-top: 12px;
+}
+
+#detalleMsg {
+  margin-top: 14px;
+  font-size: 16px;
+  color: var(--rosa-claro);
+}
+
+#btnQuitarVista {
+  position: absolute;
+  z-index: 1000;
+  left: 12px;
+  right: 12px;
+  bottom: 104px;
+  padding: 14px;
+  font-size: 17px;
+  font-weight: bold;
+  border: 0;
+  border-radius: 14px;
+  background: #4a4a55;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
 }
