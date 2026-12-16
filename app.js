@@ -1,7 +1,7 @@
 /* ===== MAPA ===== */
 var mapa = L.map('mapa', { zoomControl: false }).setView([40.4168, -3.7038], 6);
 
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+var capaOSM = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '© OpenStreetMap'
 }).addTo(mapa);
