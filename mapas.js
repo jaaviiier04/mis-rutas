@@ -15,11 +15,13 @@ function cambiarMapa() {
     mapa.removeLayer(capaOSM);
     capaTopo.addTo(mapa);
     mapaActual = 'senderos';
+    document.getElementById('mapa').classList.add('topo');
     btnMapa.textContent = '🏙 Calles';
   } else {
     mapa.removeLayer(capaTopo);
     capaOSM.addTo(mapa);
     mapaActual = 'calles';
+    document.getElementById('mapa').classList.remove('topo');
     btnMapa.textContent = '⛰ Senderos';
   }
 }
