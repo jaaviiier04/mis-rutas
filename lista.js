@@ -49,6 +49,14 @@ function dibujarLista(rutas) {
     datos.className = 'datos';
     datos.textContent = formatoDistancia(r.distancia) + ' · ' + formatoTiempo(r.duracion);
     tarjeta.appendChild(datos);
+    
+    var texto = resumenDeRuta(r);
+    if (texto) {
+      var resumen = document.createElement('div');
+      resumen.className = 'resumen';
+      resumen.textContent = texto;
+      tarjeta.appendChild(resumen);
+    }
 
     tarjeta.addEventListener('click', function () { abrirDetalle(r); });
     listaRutas.appendChild(tarjeta);
@@ -77,7 +85,6 @@ var pantallaDetalle = document.getElementById('pantallaDetalle');
 var tituloDetalle = document.getElementById('tituloDetalle');
 var detalleDatos = document.getElementById('detalleDatos');
 var inputNombre = document.getElementById('inputNombre');
-var btnGuardarNombre = document.getElementById('btnGuardarNombre');
 var btnVerMapa = document.getElementById('btnVerMapa');
 var btnBorrarRuta = document.getElementById('btnBorrarRuta');
 var btnCerrarDetalle = document.getElementById('btnCerrarDetalle');
@@ -94,9 +101,13 @@ function nombreDeRuta(r) {
 function abrirDetalle(r) {
   rutaActual = r;
   tituloDetalle.textContent = 'Ruta';
-  detalleDatos.textContent = fechaBonita(r.fecha) + ' · ' +
-    formatoDistancia(r.distancia) + ' · ' + formatoTiempo(r.duracion);
+  detalleDatos.textContent = formatoDistancia(r.distancia) + ' · ' + formatoTiempo(r.duracion);
   inputNombre.value = r.nombre || '';
+  inputFecha.value = fechaParaInput(r.fecha);
+  estadoElegido = r.estado || 'pendiente';
+  estrellasElegidas = r.estrellas || 0;
+  dificultadElegida = r.dificultad || '';
+  pintarOpciones();
   detalleMsg.textContent = '';
   pantallaDetalle.classList.remove('oculto');
 }
@@ -107,15 +118,24 @@ function cerrarDetalle() {
   abrirLista(); // refresca la lista por si cambió algo
 }
 
-function guardarNombre() {
+function guardarRutaDetalle() {
   if (!rutaActual) return;
   rutaActual.nombre = inputNombre.value.trim();
+  rutaActual.estado = estadoElegido;
+  rutaActual.estrellas = estrellasElegidas;
+  rutaActual.dificultad = dificultadElegida;
+  if (inputFecha.value) {
+    var partes = inputFecha.value.split('-');
+    var f = new Date(rutaActual.fecha);
+    f.setFullYear(+partes[0], +partes[1] - 1, +partes[2]);
+    rutaActual.fecha = f.getTime();
+  }
   operacion('rutas', 'readwrite', function (s) { return s.put(rutaActual); })
     .then(function () {
-      detalleMsg.textContent = 'Nombre guardado.';
+      detalleMsg.textContent = 'Guardado.';
     })
     .catch(function () {
-      detalleMsg.textContent = 'No he podido guardar el nombre.';
+      detalleMsg.textContent = 'No he podido guardar.';
     });
 }
 
@@ -160,7 +180,6 @@ function borrarRuta() {
 }
 
 btnCerrarDetalle.addEventListener('click', cerrarDetalle);
-btnGuardarNombre.addEventListener('click', guardarNombre);
 btnVerMapa.addEventListener('click', verEnMapa);
 btnBorrarRuta.addEventListener('click', borrarRuta);
 btnQuitarVista.addEventListener('click', function () {
@@ -169,3 +188,68 @@ btnQuitarVista.addEventListener('click', function () {
 });
 // Al empezar a grabar, se quita la ruta que estuvieras viendo
 btnIniciar.addEventListener('click', quitarVista);
+
+/* ===== ESTADO, ESTRELLAS Y DIFICULTAD ===== */
+var inputFecha = document.getElementById('inputFecha');
+var opcionesEstado = document.getElementById('opcionesEstado');
+var opcionesDificultad = document.getElementById('opcionesDificultad');
+var contenedorEstrellas = document.getElementById('estrellas');
+var btnGuardarRuta = document.getElementById('btnGuardarRuta');
+
+var estadoElegido = 'pendiente';
+var estrellasElegidas = 0;
+var dificultadElegida = '';
+
+var NOMBRES_DIFICULTAD = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
+
+function fechaParaInput(ms) {
+  var f = new Date(ms);
+  return f.getFullYear() + '-' + dosDigitos(f.getMonth() + 1) + '-' + dosDigitos(f.getDate());
+}
+
+function resumenDeRuta(r) {
+  var partes = [];
+  partes.push(r.estado === 'hecha' ? '✅ Hecha' : '⏳ Pendiente');
+  if (r.estrellas) {
+    partes.push('★'.repeat(r.estrellas) + '☆'.repeat(5 - r.estrellas));
+  }
+  if (r.dificultad) partes.push(NOMBRES_DIFICULTAD[r.dificultad]);
+  return partes.join(' · ');
+}
+
+function pintarOpciones() {
+  Array.prototype.forEach.call(opcionesEstado.children, function (b) {
+    b.classList.toggle('activa', b.getAttribute('data-valor') === estadoElegido);
+  });
+  Array.prototype.forEach.call(opcionesDificultad.children, function (b) {
+    b.classList.toggle('activa', b.getAttribute('data-valor') === dificultadElegida);
+  });
+  Array.prototype.forEach.call(contenedorEstrellas.children, function (b) {
+    var n = Number(b.getAttribute('data-valor'));
+    b.textContent = n <= estrellasElegidas ? '★' : '☆';
+    b.classList.toggle('llena', n <= estrellasElegidas);
+  });
+}
+
+opcionesEstado.addEventListener('click', function (e) {
+  var v = e.target.getAttribute('data-valor');
+  if (!v) return;
+  estadoElegido = v;
+  pintarOpciones();
+});
+
+opcionesDificultad.addEventListener('click', function (e) {
+  var v = e.target.getAttribute('data-valor');
+  if (!v) return;
+  dificultadElegida = (dificultadElegida === v) ? '' : v; // tocar otra vez la quita
+  pintarOpciones();
+});
+
+contenedorEstrellas.addEventListener('click', function (e) {
+  var v = Number(e.target.getAttribute('data-valor'));
+  if (!v) return;
+  estrellasElegidas = (estrellasElegidas === v) ? 0 : v; // tocar otra vez la quita
+  pintarOpciones();
+});
+
+btnGuardarRuta.addEventListener('click', guardarRutaDetalle);
