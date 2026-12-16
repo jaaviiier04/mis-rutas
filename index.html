@@ -8,7 +8,7 @@
   <title>Mis rutas</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="estilo.css?v=2">
-  <link rel="stylesheet" href="lista.css?v=2">
+  <link rel="stylesheet" href="lista.css?v=3">
 </head>
 <body>
   <div id="mapa"></div>
@@ -58,7 +58,32 @@
       <div id="detalleDatos"></div>
       <label for="inputNombre">Nombre de la ruta</label>
       <input id="inputNombre" type="text" maxlength="60" placeholder="Por ejemplo: Subida al mirador">
-      <button id="btnGuardarNombre" class="boton rosa">💾 Guardar nombre</button>
+            <label for="inputFecha">Fecha</label>
+      <input id="inputFecha" type="date">
+
+      <label>Estado</label>
+      <div class="fila-opciones" id="opcionesEstado">
+        <button type="button" class="opcion" data-valor="pendiente">⏳ Pendiente</button>
+        <button type="button" class="opcion" data-valor="hecha">✅ Hecha</button>
+      </div>
+
+      <label>Valoración</label>
+      <div class="estrellas" id="estrellas">
+        <button type="button" data-valor="1">☆</button>
+        <button type="button" data-valor="2">☆</button>
+        <button type="button" data-valor="3">☆</button>
+        <button type="button" data-valor="4">☆</button>
+        <button type="button" data-valor="5">☆</button>
+      </div>
+
+      <label>Dificultad</label>
+      <div class="fila-opciones" id="opcionesDificultad">
+        <button type="button" class="opcion" data-valor="facil">Fácil</button>
+        <button type="button" class="opcion" data-valor="media">Media</button>
+        <button type="button" class="opcion" data-valor="dificil">Difícil</button>
+      </div>
+
+      <button id="btnGuardarRuta" class="boton rosa">💾 Guardar</button>
       <button id="btnVerMapa" class="boton gris">🗺 Ver en el mapa</button>
       <button id="btnBorrarRuta" class="boton rojo">🗑 Eliminar ruta</button>
       <div id="detalleMsg"></div>
@@ -66,6 +91,6 @@
   </div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="app.js?v=2"></script>
-  <script src="lista.js?v=2"></script>
+  <script src="lista.js?v=3"></script>
 </body>
 </html>
