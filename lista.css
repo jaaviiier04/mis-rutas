@@ -213,3 +213,29 @@
   font-size: 16px;
   color: var(--rosa-claro);
 }
+
+/* Barra de búsqueda, filtros y orden */
+#barraFiltros {
+  padding: 12px 12px 0;
+}
+
+#buscador, #orden {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px;
+  font-size: 17px;
+  border: 2px solid var(--rosa);
+  border-radius: 14px;
+  background: var(--tarjeta);
+  color: var(--texto);
+  margin-bottom: 10px;
+}
+
+#filtroEstado {
+  margin-bottom: 10px;
+}
+
+#filtroEstado .opcion {
+  padding: 12px 4px;
+  font-size: 15px;
+}
