@@ -353,3 +353,88 @@ function borrarRutasPrueba() {
 
 btnCrearPrueba.addEventListener('click', crearRutasPrueba);
 btnBorrarPrueba.addEventListener('click', borrarRutasPrueba);
+
+/* ===== COPIA DE SEGURIDAD ===== */
+var btnExportar = document.getElementById('btnExportar');
+var btnImportar = document.getElementById('btnImportar');
+var archivoCopia = document.getElementById('archivoCopia');
+var msgCopia = document.getElementById('msgCopia');
+
+function exportarCopia() {
+  operacion('rutas', 'readonly', function (s) { return s.getAll(); })
+    .then(function (rutas) {
+      if (!rutas.length) {
+        msgCopia.textContent = 'No hay rutas que guardar todavía.';
+        return;
+      }
+      var copia = { app: 'mis-rutas', version: 1, creada: Date.now(), rutas: rutas };
+      var blob = new Blob([JSON.stringify(copia)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'mis-rutas-copia-' + fechaParaInput(Date.now()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+      msgCopia.textContent = 'Copia creada con ' + rutas.length + ' ruta(s). Búscala en la carpeta Descargas.';
+    })
+    .catch(function () {
+      msgCopia.textContent = 'No he podido crear la copia.';
+    });
+}
+
+function importarCopia() {
+  var archivo = archivoCopia.files[0];
+  if (!archivo) return;
+  var lector = new FileReader();
+
+  lector.onload = function () {
+    var datos;
+    try {
+      datos = JSON.parse(lector.result);
+    } catch (e) {
+      msgCopia.textContent = 'Ese archivo no es una copia válida.';
+      return;
+    }
+    if (!datos || datos.app !== 'mis-rutas' || !Array.isArray(datos.rutas)) {
+      msgCopia.textContent = 'Ese archivo no es una copia de esta app.';
+      return;
+    }
+
+    operacion('rutas', 'readonly', function (s) { return s.getAll(); })
+      .then(function (existentes) {
+        // Una ruta se considera repetida si tiene la misma fecha y el mismo número de puntos
+        var claves = {};
+        existentes.forEach(function (r) {
+          claves[r.fecha + '|' + r.puntos.length] = true;
+        });
+        var nuevas = datos.rutas.filter(function (r) {
+          return r && r.fecha && Array.isArray(r.puntos) && !claves[r.fecha + '|' + r.puntos.length];
+        });
+        var tareas = nuevas.map(function (r) {
+          delete r.id;
+          return operacion('rutas', 'readwrite', function (s) { return s.add(r); });
+        });
+        return Promise.all(tareas).then(function () {
+          var repetidas = datos.rutas.length - nuevas.length;
+          msgCopia.textContent = 'Cargadas ' + nuevas.length + ' ruta(s) nueva(s)' +
+            (repetidas ? ' (' + repetidas + ' ya las tenías).' : '.');
+          abrirLista();
+        });
+      })
+      .catch(function () {
+        msgCopia.textContent = 'No he podido cargar la copia.';
+      });
+  };
+
+  lector.onerror = function () {
+    msgCopia.textContent = 'No he podido leer el archivo.';
+  };
+  lector.readAsText(archivo);
+  archivoCopia.value = ''; // permite elegir el mismo archivo otra vez
+}
+
+btnExportar.addEventListener('click', exportarCopia);
+btnImportar.addEventListener('click', function () { archivoCopia.click(); });
+archivoCopia.addEventListener('change', importarCopia);
