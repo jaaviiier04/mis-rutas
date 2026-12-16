@@ -8,7 +8,7 @@
   <title>Mis rutas</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="estilo.css?v=2">
-  <link rel="stylesheet" href="lista.css?v=1">
+  <link rel="stylesheet" href="lista.css?v=2">
 </head>
 <body>
   <div id="mapa"></div>
@@ -20,6 +20,7 @@
   </div>
 
   <div id="mensaje" class="oculto"></div>
+  <button id="btnQuitarVista" class="oculto">✕ Quitar ruta del mapa</button>
 
   <div id="controles">
     <button id="btnIniciar" class="boton rosa">▶ Iniciar</button>
@@ -48,8 +49,23 @@
     <div id="listaRutas"></div>
   </div>
 
+    <div id="pantallaDetalle" class="oculto">
+    <div id="cabeceraDetalle">
+      <button id="btnCerrarDetalle">← Lista</button>
+      <h1 id="tituloDetalle">Ruta</h1>
+    </div>
+    <div id="contenidoDetalle">
+      <div id="detalleDatos"></div>
+      <label for="inputNombre">Nombre de la ruta</label>
+      <input id="inputNombre" type="text" maxlength="60" placeholder="Por ejemplo: Subida al mirador">
+      <button id="btnGuardarNombre" class="boton rosa">💾 Guardar nombre</button>
+      <button id="btnVerMapa" class="boton gris">🗺 Ver en el mapa</button>
+      <button id="btnBorrarRuta" class="boton rojo">🗑 Eliminar ruta</button>
+      <div id="detalleMsg"></div>
+    </div>
+  </div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="app.js?v=2"></script>
-  <script src="lista.js?v=1"></script>
+  <script src="lista.js?v=2"></script>
 </body>
 </html>
