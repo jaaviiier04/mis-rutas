@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="estilo.css?v=2">
   <link rel="stylesheet" href="lista.css?v=4">
+  <link rel="stylesheet" href="plan.css?v=1">
 </head>
 <body>
   <div id="mapa"></div>
@@ -21,6 +22,15 @@
 
   <div id="mensaje" class="oculto"></div>
   <button id="btnQuitarVista" class="oculto">✕ Quitar ruta del mapa</button>
+    <div id="barraPlan" class="oculto">
+    <div id="planInfo">0 punto(s) · 0 m</div>
+    <div id="planBotones">
+      <button id="btnPlanDeshacer" class="boton gris">↶ Deshacer</button>
+      <button id="btnPlanVaciar" class="boton gris">🗑 Vaciar</button>
+      <button id="btnPlanGuardar" class="boton rosa">💾 Guardar</button>
+      <button id="btnPlanCancelar" class="boton rojo">✕ Cancelar</button>
+    </div>
+  </div>
 
   <div id="controles">
     <button id="btnIniciar" class="boton rosa">▶ Iniciar</button>
@@ -47,7 +57,8 @@
       <h1>Mis rutas</h1>
     </div>
        <div id="barraFiltros">
-      <input id="buscador" type="search" placeholder="🔍 Buscar por nombre">
+            <button id="btnPlanificar" class="boton rosa" style="width:100%;margin-bottom:10px">✏️ Planificar ruta nueva</button>
+         <input id="buscador" type="search" placeholder="🔍 Buscar por nombre">
       <div class="fila-opciones" id="filtroEstado">
         <button type="button" class="opcion activa" data-valor="todas">Todas</button>
         <button type="button" class="opcion" data-valor="pendiente">⏳ Pendientes</button>
@@ -113,5 +124,6 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="app.js?v=2"></script>
   <script src="lista.js?v=6"></script>
+  <script src="plan.js?v=1"></script>
 </body>
 </html>
