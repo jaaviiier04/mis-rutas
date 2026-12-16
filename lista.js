@@ -19,15 +19,41 @@ function mostrarTexto(texto) {
   listaRutas.appendChild(d);
 }
 
-function dibujarLista(rutas) {
-  if (!rutas.length) {
+var todasLasRutas = [];
+var filtroElegido = 'todas';
+
+function aplicarFiltros() {
+  if (!todasLasRutas.length) {
     mostrarTexto('Todavía no tienes rutas guardadas. Graba una y aparecerá aquí.');
     return;
   }
 
-  // La más reciente primero
-  rutas.sort(function (a, b) { return b.fecha - a.fecha; });
+  var texto = buscador.value.trim().toLowerCase();
+  var rutas = todasLasRutas.filter(function (r) {
+    var estadoRuta = r.estado || 'pendiente';
+    if (filtroElegido !== 'todas' && estadoRuta !== filtroElegido) return false;
+    if (texto && nombreDeRuta(r).toLowerCase().indexOf(texto) === -1) return false;
+    return true;
+  });
 
+  var orden = selectorOrden.value;
+  rutas.sort(function (a, b) {
+    if (orden === 'antiguas') return a.fecha - b.fecha;
+    if (orden === 'largas') return b.distancia - a.distancia;
+    if (orden === 'cortas') return a.distancia - b.distancia;
+    if (orden === 'valoradas') return (b.estrellas || 0) - (a.estrellas || 0);
+    return b.fecha - a.fecha;
+  });
+
+  if (!rutas.length) {
+    mostrarTexto('Ninguna ruta coincide con lo que buscas.');
+    return;
+  }
+
+  dibujarLista(rutas);
+}
+
+function dibujarLista(rutas) {
   listaRutas.innerHTML = '';
   rutas.forEach(function (r) {
     var tarjeta = document.createElement('div');
@@ -67,7 +93,10 @@ function abrirLista() {
   pantallaRutas.classList.remove('oculto');
   mostrarTexto('Cargando…');
   operacion('rutas', 'readonly', function (s) { return s.getAll(); })
-    .then(dibujarLista)
+    .then(function (rutas) {
+      todasLasRutas = rutas;
+      aplicarFiltros();
+    })
     .catch(function () {
       mostrarTexto('No he podido leer tus rutas guardadas.');
     });
@@ -253,3 +282,21 @@ contenedorEstrellas.addEventListener('click', function (e) {
 });
 
 btnGuardarRuta.addEventListener('click', guardarRutaDetalle);
+
+/* ===== BUSCAR, FILTRAR Y ORDENAR ===== */
+var buscador = document.getElementById('buscador');
+var filtroEstado = document.getElementById('filtroEstado');
+var selectorOrden = document.getElementById('orden');
+
+buscador.addEventListener('input', aplicarFiltros);
+selectorOrden.addEventListener('change', aplicarFiltros);
+
+filtroEstado.addEventListener('click', function (e) {
+  var v = e.target.getAttribute('data-valor');
+  if (!v) return;
+  filtroElegido = v;
+  Array.prototype.forEach.call(filtroEstado.children, function (b) {
+    b.classList.toggle('activa', b.getAttribute('data-valor') === v);
+  });
+  aplicarFiltros();
+});
