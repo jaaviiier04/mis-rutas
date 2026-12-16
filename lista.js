@@ -300,3 +300,56 @@ filtroEstado.addEventListener('click', function (e) {
   });
   aplicarFiltros();
 });
+
+/* ===== RUTAS DE PRUEBA (temporal) ===== */
+var btnCrearPrueba = document.getElementById('btnCrearPrueba');
+var btnBorrarPrueba = document.getElementById('btnBorrarPrueba');
+
+function crearRutasPrueba() {
+  var modelos = [
+    { nombre: '[Prueba] Paseo por el parque', lat: 40.4153, lng: -3.6844, n: 40,
+      estado: 'hecha', estrellas: 4, dificultad: 'facil', dias: 2 },
+    { nombre: '[Prueba] Subida al mirador', lat: 40.4400, lng: -3.7100, n: 70,
+      estado: 'pendiente', estrellas: 0, dificultad: 'media', dias: 10 },
+    { nombre: '[Prueba] Ruta larga de montaña', lat: 40.7800, lng: -3.9500, n: 130,
+      estado: 'hecha', estrellas: 5, dificultad: 'dificil', dias: 30 }
+  ];
+
+  var tareas = modelos.map(function (m) {
+    var fecha = Date.now() - m.dias * 86400000;
+    var pts = [];
+    var dist = 0;
+    for (var i = 0; i < m.n; i++) {
+      pts.push({
+        lat: m.lat + i * 0.00009,
+        lng: m.lng + Math.sin(i / 6) * 0.0008 + i * 0.00004,
+        alt: 600 + i, prec: 5, t: fecha + i * 10000
+      });
+      if (i > 0) dist += distanciaEntre(pts[i - 1], pts[i]);
+    }
+    return operacion('rutas', 'readwrite', function (s) {
+      return s.add({
+        nombre: m.nombre, fecha: fecha, distancia: dist, duracion: m.n * 10000,
+        puntos: pts, estado: m.estado, estrellas: m.estrellas, dificultad: m.dificultad
+      });
+    });
+  });
+
+  Promise.all(tareas).then(abrirLista);
+}
+
+function borrarRutasPrueba() {
+  operacion('rutas', 'readonly', function (s) { return s.getAll(); })
+    .then(function (rutas) {
+      var tareas = rutas
+        .filter(function (r) { return r.nombre && r.nombre.indexOf('[Prueba]') === 0; })
+        .map(function (r) {
+          return operacion('rutas', 'readwrite', function (s) { return s.delete(r.id); });
+        });
+      return Promise.all(tareas);
+    })
+    .then(abrirLista);
+}
+
+btnCrearPrueba.addEventListener('click', crearRutasPrueba);
+btnBorrarPrueba.addEventListener('click', borrarRutasPrueba);
