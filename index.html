@@ -8,7 +8,7 @@
   <title>Mis rutas</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="estilo.css?v=5">
-  <link rel="stylesheet" href="lista.css?v=4">
+  <link rel="stylesheet" href="lista.css?v=5">
   <link rel="stylesheet" href="plan.css?v=2">
 </head>
 <body>
@@ -46,6 +46,7 @@
   <div id="fin" class="oculto">
     <p>¿Qué quieres hacer con esta ruta?</p>
     <button id="btnGuardar" class="boton rosa">💾 Guardar ruta</button>
+    <button id="btnGuardarIntento" class="boton rosa oculto">🏁 Guardar como intento</button>
     <button id="btnEliminar" class="boton rojo">🗑 Eliminar ruta</button>
     <button id="btnSeguir" class="boton gris">Seguir</button>
   </div>
@@ -122,8 +123,10 @@
 
       <button id="btnGuardarRuta" class="boton rosa">💾 Guardar</button>
       <button id="btnVerMapa" class="boton gris">🗺 Ver en el mapa</button>
+      <button id="btnHacerRuta" class="boton rosa">🏁 Hacer esta ruta</button>
       <button id="btnBorrarRuta" class="boton rojo">🗑 Eliminar ruta</button>
       <div id="detalleMsg"></div>
+      <div id="listaIntentos"></div>
     </div>
   </div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -132,6 +135,7 @@
   <script src="plan.js?v=1"></script>
   <script src="mano.js?v=1"></script>
   <script src="auto.js?v=1"></script>
+  <script src="intentos.js?v=1"></script>
   <script src="mapas.js?v=2"></script>
   <script src="ubicacion.js?v=1"></script>
 </body>
