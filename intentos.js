@@ -278,3 +278,131 @@ abrirDetalle = function (r) {
   abrirDetalleConNotas(r);
   pintarFotos(r);
 };
+
+/* ===== PUNTOS DE INTERÉS ===== */
+var TIPOS_POI = ['💧 Fuente', '⛰ Mirador', '⚠️ Peligro', '🅿️ Aparcamiento', '🍴 Comida', '📷 Foto', '⛺ Descanso', '📌 Otro'];
+var poiCapa = L.layerGroup().addTo(mapa);
+var rutaPoi = null;
+var colocandoPoi = null;
+
+var botonPoi = document.createElement('button');
+botonPoi.type = 'button';
+botonPoi.className = 'boton gris';
+botonPoi.textContent = '📌 Añadir punto de interés';
+var etiquetaPoi = document.createElement('label');
+etiquetaPoi.textContent = 'Puntos de interés';
+var poiLista = document.createElement('div');
+poiLista.style.marginTop = '12px';
+var padrePoi = listaIntentos.parentNode;
+padrePoi.insertBefore(etiquetaPoi, listaIntentos);
+padrePoi.insertBefore(botonPoi, listaIntentos);
+padrePoi.insertBefore(poiLista, listaIntentos);
+
+function dibujarPois(r) {
+  poiCapa.clearLayers();
+  (r.pois || []).forEach(function (p) {
+    var marca = L.marker([p.lat, p.lng], {
+      icon: L.divIcon({
+        className: '',
+        html: '<div style:"font-size:28px;line-height:32px;text-align:center;text-shadow:0 0 4px #000">' + p.icono + '</div>'
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      })
+    }).addTo(poiCapa);
+    var cont = document.createElement('div');
+    var t = document.createElement('strong');
+    t.textContent = p.nombre;
+    cont.appendChild(t);
+    if (p.nota) {
+      var n = document.createElement('div');
+      n.textContent = p.nota;
+      cont.appendChild(n);
+    }
+    marca.bindPopup(cont);
+  });
+}
+
+function pintarPois(r) {
+  poiLista.innerHTML = '';
+  (r.pois || []).forEach(function (p) {
+    var fila = document.createElement('div');
+    fila.className = 'intento-fila';
+    var texto = document.createElement('span');
+    texto.textContent = p.icono + ' ' + p.nombre + (p.nota ? ' · ' + p.nota : '');
+    var borrar = document.createElement('button');
+    borrar.type = 'button';
+    borrar.textContent = '✕';
+    borrar.addEventListener('click', function () {
+      if (!confirm('¿Borrar este punto?')) return;
+      r.pois.splice(r.pois.index0f(p), 1);
+      operacion('rutas', 'readwrite', function (s) { return s.put(r); })
+        .then(function () { pintarPois(r); });
+    });
+    fila.appendChild(texto);
+    fila.appendChild(borrar);
+    poiLista.appendChild(fila);
+  });
+}
+
+var abrirDetalleConFotos = abrirDetalle;
+abrirDetalle = function (r) {
+  abrirDetalleConFotos(r);
+  rutaPoi = r;
+  pintarPois(r);
+};
+
+var quitarVistaOriginal = quitarVista;
+quitarVista = function () {
+  quitarVistaOriginal();
+  poiCapa.clearLayers();
+};
+
+function mostrarPoisSiHayVista() {
+  if (lineaVista && rutaPoi) dibujarPois(rutaPoi);
+}
+btnVerMapa.addEventListener('click', mostrarPoisSiHayVista);
+btnHacerRuta.addEventListener('click', mostrarPoisSiHayVista);
+
+botonPoi.addEventListener('click', function () {
+  if (!rutaActual) return;
+  var r = rutaActual;
+  verEnMapa();
+  if (!lineaVista) return;
+  rutaPoi = r;
+  dibujarPois(r);
+  colocandoPoi = r.id;
+  avisar('Toca en el mapa el sitio donde quieres el punto de interés.');
+});
+
+mapa.on('click', function (e) {
+  if (colocandoPoi === null || planificando) return;
+  var id = colocandoPoi;
+
+  var lista = TIPOS_POI.map(function (t, i) { return (i + 1) + ' ' + t; }).join('\n');
+  var num = prompt('Tipo de punto (escribe el número):\n' + lista, '1');
+  if (num === null) { colocandoPoi = null; ocultarAviso(); return; }
+  var tipo = TIPOS_POI[(parseInt(num, 10) || 8) - 1] || TIPOS_POI[7];
+  var nombre = prompt('Nombre del punto:', tipo.split(' ').slice(1).join(' '));
+  if (nombre === null) { colocandoPoi = null; ocultarAviso(); return; }
+  var nota = prompt('Nota (opcional):', '');
+  if (nota === null) nota = '';
+
+  var punto = {
+    lat: e.latlng.lat, lng: e.latlng.lng,
+    icono: tipo.split(' ')[0], nombre: nombre.trim() || 'Punto', nota: nota.trim()
+  };
+  colocandoPoi = null;
+
+  operacion('rutas', 'readonly', function (s) { return s.get(id); })
+    .then(function (r) {
+      r.pois = r.pois || [];
+      r.pois.push(punto);
+      rutaPoi = r;
+      return operacion('rutas', 'readwrite', function (s) { return s.put(r); });
+    })
+    .then(function () {
+      dibujarPois(rutaPoi);
+      avisar('Punto guardado.');
+    })
+    .catch(function () { avisar('No he podido guardar el punto.'); });
+});
