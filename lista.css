@@ -239,3 +239,43 @@
   padding: 12px 4px;
   font-size: 15px;
 }
+
+/* Intentos de una ruta */
+#listaIntentos {
+  margin-top: 24px;
+}
+
+.intentos-titulo {
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--rosa-claro);
+  margin-bottom: 10px;
+}
+
+.intentos-vacio {
+  font-size: 16px;
+  color: var(--texto-suave);
+}
+
+.intento-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--tarjeta);
+  border: 2px solid #4a4a55;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  font-size: 16px;
+}
+
+.intento-fila button {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  font-size: 16px;
+  border: 0;
+  border-radius: 10px;
+  background: #4a4a55;
+  color: #fff;
+}
