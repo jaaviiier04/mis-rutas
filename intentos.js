@@ -406,3 +406,116 @@ mapa.on('click', function (e) {
     })
     .catch(function () { avisar('No he podido guardar el punto.'); });
 });
+
+/* ===== PUNTOS DE INTERÉS MIENTRAS GRABAS ===== */
+var poiGrabando = [];
+var poiGrabCapa = L.layerGroup().addTo(mapa);
+var operacionOriginal = operacion;
+
+var botonPoiGrab = document.createElement('button');
+botonPoiGrab.textContent = '📌 Marcar punto aquí';
+botonPoiGrab.style.cssText = 'position:absolute;z-index:1000;left:12px;right:12px;bottom:104px;padding:14px;font-size:17px;font-weight:bold;border:0;border-radius:14px;background:#4a4a55;color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.5);display:none;';
+document.body.appendChild(botonPoiGrab);
+
+function dibujarPoisGrab() {
+  poiGrabCapa.clearLayers();
+  poiGrabando.forEach(function (p) {
+    L.marker([p.lat, p.lng], {
+      icon: L.divIcon({
+        className: '',
+        html: '<div style="font-size:28px;line-height:32px;text-align:center;text-shadow:0 0 4px #000">' + p.icono + '</div>',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      })
+    }).addTo(poiGrabCapa);
+  });
+}
+
+function guardarPoisGrab() {
+  return operacionOriginal('meta', 'readwrite', function (s) {
+    return s.put({ clave: 'pois', lista: poiGrabando });
+  });
+}
+
+function vaciarPoisGrab() {
+  poiGrabando = [];
+  poiGrabCapa.clearLayers();
+  operacionOriginal('meta', 'readwrite', function (s) { return s.delete('pois'); });
+}
+
+// Al guardar la ruta recién grabada, se le añaden los puntos marcados
+operacion = function (almacen, modo, fn) {
+  if (almacen === 'rutas' && modo === 'readwrite' && poiGrabando.length) {
+    var usado = false;
+    return operacionOriginal(almacen, modo, function (s) {
+      return fn({
+        add: function (o) {
+          if (o && o.puntos && o.fecha === inicioRuta && !o.pois) {
+            o.pois = poiGrabando.slice();
+            usado = true;
+          }
+          return s.add(o);
+        },
+        put: function (o) { return s.put(o); },
+        get: function (k) { return s.get(k); },
+        getAll: function () { return s.getAll(); },
+        delete: function (k) { return s.delete(k); }
+      });
+    }).then(function (res) {
+      if (usado) vaciarPoisGrab();
+      return res;
+    });
+  }
+  return operacionOriginal(almacen, modo, fn);
+};
+
+var actualizarBotonesOriginal = actualizarBotones;
+actualizarBotones = function () {
+  actualizarBotonesOriginal();
+  botonPoiGrab.style.display = (estado === 'parado') ? 'none' : 'block';
+};
+actualizarBotones();
+
+botonPoiGrab.addEventListener('click', function () {
+  if (!puntos.length) {
+    alert('Todavía no tengo tu posición. Espera a que el GPS te encuentre.');
+    return;
+  }
+  var aqui = puntos[puntos.length - 1];
+  var lista = TIPOS_POI.map(function (t, i) { return (i + 1) + ' ' + t; }).join('\n');
+  var num = prompt('Tipo de punto (escribe el número):\n' + lista, '1');
+  if (num === null) return;
+  var tipo = TIPOS_POI[(parseInt(num, 10) || 8) - 1] || TIPOS_POI[7];
+  var nombre = prompt('Nombre del punto:', tipo.split(' ').slice(1).join(' '));
+  if (nombre === null) return;
+  var nota = prompt('Nota (opcional):', '');
+  if (nota === null) nota = '';
+
+  poiGrabando.push({
+    lat: aqui.lat, lng: aqui.lng,
+    icono: tipo.split(' ')[0], nombre: nombre.trim() || 'Punto', nota: nota.trim()
+  });
+  dibujarPoisGrab();
+  guardarPoisGrab();
+  avisar('Punto marcado.');
+});
+
+btnEliminar.addEventListener('click', function () {
+  if (estado === 'parado') vaciarPoisGrab();
+});
+btnDescartar.addEventListener('click', vaciarPoisGrab);
+btnIniciar.addEventListener('click', function () {
+  if (puntos.length === 0) vaciarPoisGrab();
+});
+
+// Recuperar los puntos si la app se cerró a mitad de ruta
+setTimeout(function () {
+  operacionOriginal('meta', 'readonly', function (s) { return s.get('pois'); })
+    .then(function (m) {
+      if (m && m.lista && m.lista.length) {
+        poiGrabando = m.lista;
+        dibujarPoisGrab();
+      }
+    })
+    .catch(function () {});
+}, 1500);
