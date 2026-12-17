@@ -87,4 +87,55 @@ btnHacerRuta.addEventListener('click', function () {
   }
 });
 
-/* ----- Al terminar de
+/* ----- Al terminar de grabar: mostrar o esconder "Guardar como intento" ----- */
+btnTerminar.addEventListener('click', function () {
+  if (rutaObjetivo) {
+    btnGuardarIntento.textContent = '🏁 Guardar como intento de «' + rutaObjetivo.nombre + '»';
+    btnGuardarIntento.classList.remove('oculto');
+  } else {
+    btnGuardarIntento.classList.add('oculto');
+  }
+});
+
+function guardarIntento() {
+  if (!rutaObjetivo) return;
+  if (puntos.length < 2) {
+    alert('La grabación es demasiado corta para guardarla como intento.');
+    return;
+  }
+
+  var id = rutaObjetivo.id;
+  var nombre = rutaObjetivo.nombre;
+  var intento = { fecha: inicioRuta, duracion: acumulado, distancia: distancia };
+
+  elFin.classList.add('oculto');
+  estado = 'parado';
+  actualizarBotones();
+  actualizarPanel();
+
+  operacion('rutas', 'readonly', function (s) { return s.get(id); })
+    .then(function (r) {
+      if (!r) throw new Error('la ruta ya no existe');
+      r.intentos = r.intentos || [];
+      r.intentos.push(intento);
+      return operacion('rutas', 'readwrite', function (s) { return s.put(r); });
+    })
+    .then(borrarGrabacion)
+    .then(function () {
+      rutaObjetivo = null;
+      avisar('Intento guardado: ' + formatoTiempo(intento.duracion) + ' en «' + nombre + '».');
+    })
+    .catch(function () {
+      avisar('No he podido guardar el intento. Tus puntos siguen a salvo, no cierres la app.');
+    });
+}
+
+btnGuardarIntento.addEventListener('click', guardarIntento);
+
+/* ----- Cuándo se olvida la ruta que estabas haciendo ----- */
+function olvidarObjetivoSiParado() {
+  if (estado === 'parado') rutaObjetivo = null;
+}
+btnGuardar.addEventListener('click', olvidarObjetivoSiParado);
+btnEliminar.addEventListener('click', olvidarObjetivoSiParado);
+btnQuitarVista.addEventListener('click', function () { rutaObjetivo = null; });
