@@ -162,3 +162,119 @@ campoNotas.addEventListener('change', function () {
     .then(function () { detalleMsg.textContent = 'Notas guardadas.'; })
     .catch(function () { detalleMsg.textContent = 'No he podido guardar las notas.'; });
 });
+
+/* ===== FOTOS DE LA RUTA ===== */
+var etiquetaFotos = document.createElement('label');
+etiquetaFotos.textContent = 'Fotos';
+var botonFoto = document.createElement('button');
+botonFoto.type = 'button';
+botonFoto.className = 'boton gris';
+botonFoto.textContent = '📷 Añadir fotos';
+var archivoFoto = document.createElement('input');
+archivoFoto.type = 'file';
+archivoFoto.accept = 'image/*';
+archivoFoto.multiple = true;
+archivoFoto.style.display = 'none';
+var galeria = document.createElement('div');
+galeria.style.cssText = 'display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;';
+
+var padreDetalle = listaIntentos.parentNode;
+padreDetalle.insertBefore(etiquetaFotos, listaIntentos);
+padreDetalle.insertBefore(botonFoto, listaIntentos);
+padreDetalle.insertBefore(archivoFoto, listaIntentos);
+padreDetalle.insertBefore(galeria, listaIntentos);
+
+var visor = document.createElement('div');
+visor.style.cssText = 'position:fixed;inset:0;z-index:4000;background:#000;display:none;flex-direction:column;';
+var visorImg = document.createElement('img');
+visorImg.style.cssText = 'flex:1;min-height:0;width:100%;object-fit:contain;';
+var visorBotones = document.createElement('div');
+visorBotones.style.cssText = 'display:flex;gap:10px;padding:12px;';
+var visorCerrar = document.createElement('button');
+visorCerrar.className = 'boton gris';
+visorCerrar.textContent = '← Volver';
+var visorBorrar = document.createElement('button');
+visorBorrar.className = 'boton rojo';
+visorBorrar.textContent = '🗑 Borrar foto';
+visorBotones.appendChild(visorCerrar);
+visorBotones.appendChild(visorBorrar);
+visor.appendChild(visorImg);
+visor.appendChild(visorBotones);
+document.body.appendChild(visor);
+
+var fotoAbierta = -1;
+
+function pintarFotos(r) {
+  galeria.innerHTML = '';
+  (r.fotos || []).forEach(function (f, i) {
+    var mini = document.createElement('img');
+    mini.src = f.img;
+    mini.style.cssText = 'width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;';
+    mini.addEventListener('click', function () {
+      fotoAbierta = i;
+      visorImg.src = f.img;
+      visor.style.display = 'flex';
+    });
+    galeria.appendChild(mini);
+  });
+}
+
+function reducirFoto(archivo) {
+  return new Promise(function (ok, fallo) {
+    var lector = new FileReader();
+    lector.onerror = fallo;
+    lector.onload = function () {
+      var im = new Image();
+      im.onerror = fallo;
+      im.onload = function () {
+        var escala = Math.min(1, 1280 / Math.max(im.width, im.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(im.width * escala);
+        c.height = Math.round(im.height * escala);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        ok(c.toDataURL('image/jpeg', 0.7));
+      };
+      im.src = lector.result;
+    };
+    lector.readAsDataURL(archivo);
+  });
+}
+
+botonFoto.addEventListener('click', function () { archivoFoto.click(); });
+
+archivoFoto.addEventListener('change', function () {
+  if (!rutaActual) return;
+  var r = rutaActual;
+  var archivos = Array.prototype.slice.call(archivoFoto.files);
+  archivoFoto.value = '';
+  detalleMsg.textContent = 'Guardando fotos…';
+  Promise.all(archivos.map(reducirFoto))
+    .then(function (imgs) {
+      r.fotos = r.fotos || [];
+      imgs.forEach(function (d) { r.fotos.push({ fecha: Date.now(), img: d }); });
+      return operacion('rutas', 'readwrite', function (s) { return s.put(r); });
+    })
+    .then(function () {
+      pintarFotos(r);
+      detalleMsg.textContent = 'Fotos guardadas.';
+    })
+    .catch(function () { detalleMsg.textContent = 'No he podido guardar las fotos.'; });
+});
+
+visorCerrar.addEventListener('click', function () { visor.style.display = 'none'; });
+visorBorrar.addEventListener('click', function () {
+  if (!rutaActual || fotoAbierta < 0) return;
+  if (!confirm('¿Borrar esta foto?')) return;
+  rutaActual.fotos.splice(fotoAbierta, 1);
+  operacion('rutas', 'readwrite', function (s) { return s.put(rutaActual); })
+    .then(function () {
+      visor.style.display = 'none';
+      pintarFotos(rutaActual);
+    });
+});
+
+var abrirDetalleConNotas = abrirDetalle;
+abrirDetalle = function (r) {
+  abrirDetalleConNotas(r);
+  pintarFotos(r);
+};
