@@ -142,7 +142,7 @@ html, body {
 
 /* El mapa de senderos se ve con sus colores normales */
 #mapa.topo .leaflet-tile-pane {
-  filter: none;
+  filter: invert(1) hue-rotate(180deg) sepia(.5) saturate(.8) brightness(.8) contrast(1.1);
 }
 
 /* Botón "dónde estoy" */
