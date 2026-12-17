@@ -304,7 +304,7 @@ function dibujarPois(r) {
     var marca = L.marker([p.lat, p.lng], {
       icon: L.divIcon({
         className: '',
-        html: '<div style:"font-size:28px;line-height:32px;text-align:center;text-shadow:0 0 4px #000">' + p.icono + '</div>'
+        html: '<div style="font-size:28px;line-height:32px;text-align:center;text-shadow:0 0 4px #000">' + p.icono + '</div>',
         iconSize: [32, 32],
         iconAnchor: [16, 16]
       })
@@ -334,7 +334,7 @@ function pintarPois(r) {
     borrar.textContent = '✕';
     borrar.addEventListener('click', function () {
       if (!confirm('¿Borrar este punto?')) return;
-      r.pois.splice(r.pois.index0f(p), 1);
+      r.pois.splice(r.pois.indexOf(p), 1);
       operacion('rutas', 'readwrite', function (s) { return s.put(r); })
         .then(function () { pintarPois(r); });
     });
