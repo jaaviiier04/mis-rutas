@@ -178,10 +178,6 @@ function quitarVista() {
 
 function verEnMapa() {
   if (!rutaActual) return;
-  if (estado !== 'parado') {
-    detalleMsg.textContent = 'No puedes ver otra ruta mientras estás grabando. Termina o guarda la grabación primero.';
-    return;
-  }
   quitarVista();
   var coords = rutaActual.puntos.map(function (p) { return [p.lat, p.lng]; });
   lineaVista = L.polyline(coords, { color: '#ffd54f', weight: 6 }).addTo(mapa);
@@ -215,8 +211,6 @@ btnQuitarVista.addEventListener('click', function () {
   quitarVista();
   ocultarAviso();
 });
-// Al empezar a grabar, se quita la ruta que estuvieras viendo
-btnIniciar.addEventListener('click', quitarVista);
 
 /* ===== ESTADO, ESTRELLAS Y DIFICULTAD ===== */
 var inputFecha = document.getElementById('inputFecha');
