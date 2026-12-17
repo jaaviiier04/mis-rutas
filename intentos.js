@@ -139,3 +139,26 @@ function olvidarObjetivoSiParado() {
 btnGuardar.addEventListener('click', olvidarObjetivoSiParado);
 btnEliminar.addEventListener('click', olvidarObjetivoSiParado);
 btnQuitarVista.addEventListener('click', function () { rutaObjetivo = null; });
+
+/* ===== NOTAS DE LA RUTA ===== */
+var etiquetaNotas = document.createElement('label');
+etiquetaNotas.textContent = 'Notas';
+var campoNotas = document.createElement('textarea');
+campoNotas.placeholder = 'Escribe aquí lo que quieras recordar de esta ruta';
+campoNotas.style.cssText = 'box-sizing:border-box;width:100%;min-height:120px;padding:14px;font-size:17px;font-family:inherit;border:2px solid #e91e8c;border-radius:14px;background:#26262d;color:#f2f2f5;';
+listaIntentos.parentNode.insertBefore(etiquetaNotas, listaIntentos);
+listaIntentos.parentNode.insertBefore(campoNotas, listaIntentos);
+
+var abrirDetalleConIntentos = abrirDetalle;
+abrirDetalle = function (r) {
+  abrirDetalleConIntentos(r);
+  campoNotas.value = r.notas || '';
+};
+
+campoNotas.addEventListener('change', function () {
+  if (!rutaActual) return;
+  rutaActual.notas = campoNotas.value;
+  operacion('rutas', 'readwrite', function (s) { return s.put(rutaActual); })
+    .then(function () { detalleMsg.textContent = 'Notas guardadas.'; })
+    .catch(function () { detalleMsg.textContent = 'No he podido guardar las notas.'; });
+});
