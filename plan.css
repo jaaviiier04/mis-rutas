@@ -47,3 +47,23 @@
   font-weight: bold;
   box-sizing: border-box;
 }
+
+/* Modo dibujar a mano */
+#mapa.dibujando,
+#mapa.dibujando .leaflet-pane,
+#mapa.dibujando .leaflet-tile-pane {
+  touch-action: none !important;
+  cursor: crosshair;
+}
+
+/* Barra con 6 botones: más compacta */
+#planBotones .boton {
+  padding: 12px 4px;
+  font-size: 15px;
+}
+
+#planInfo {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
