@@ -519,3 +519,10 @@ setTimeout(function () {
     })
     .catch(function () {});
 }, 1500);
+
+/* ===== FUNCIONAR SIN CONEXIÓN ====== */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
