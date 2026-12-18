@@ -591,3 +591,30 @@ botonZona.addEventListener('click', function () {
   }
   siguiente();
 });
+
+/* ===== AVISO DE COPIA DE SEGURIDAD ===== */
+var DIAS_AVISO = 14;
+
+btnExportar.addEventListener('click', function () {
+  setTimeout(function () {
+    if (msgCopia.textContent.indexOf('Copia creada') === 0) {
+      try { localStorage.setItem('ultimaCopia', String(Date.now())); } catch (e) {}
+    }
+  }, 1500);
+});
+
+setTimeout(function () {
+  if (estado !== 'parado') return;
+  var ultima = 0;
+  try { ultima = Number(localStorage.getItem('ultimaCopia')) || 0; } catch (e) {}
+  var dias = (Date.now() - ultima) / 86400000;
+  if (ultima && dias < DIAS_AVISO) return;
+  operacionOriginal('rutas', 'readonly', function (s) { return s.getAll(); })
+    .then(function (rutas) {
+      if (!rutas.length) return;
+      avisar(ultima
+        ? 'Hace ' + Math.floor(dias) + ' días que no haces copia de seguridad. Hazla en Rutas.'
+        : 'Todavía no has hecho ninguna copia de seguridad. Hazla en Rutas.');
+    })
+    .catch(function () {});
+}, 4000);
