@@ -527,6 +527,7 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+// GUARDAR ZONA PARA USAR SIN CONEXIÓN 
 var botonZona = document.createElement('button');
 botonZona.textContent = '⬇️';
 botonZona.style.cssText = 'position:absolute;z-index:1000;top:280px;right:12px;padding:12px 16px;font-size:22px;border:2px solid #e91e8c;border-radius:14px;background:#26262d;color:#f2f2f5;box-shadow:0 2px 8px rgba(0,0,0,.5);';
