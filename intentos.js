@@ -618,3 +618,155 @@ setTimeout(function () {
     })
     .catch(function () {});
 }, 4000);
+
+/* ===== GPX: EXPORTAR E IMPORTAR ===== */
+function escaparXml(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function crearGpx(r) {
+  var nombre = escaparXml(nombreDeRuta(r));
+  var x = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  x += '<gpx version="1.1" creator="Mis rutas" xmlns="http://www.topografix.com/GPX/1/1">\n';
+  (r.pois || []).forEach(function (p) {
+    x += '<wpt lat="' + p.lat + '" lon="' + p.lng + '"><name>' + escaparXml(p.nombre) + '</name>';
+    if (p.nota) x += '<desc>' + escaparXml(p.nota) + '</desc>';
+    x += '</wpt>\n';
+  });
+  x += '<trk><name>' + nombre + '</name><trkseg>\n';
+  r.puntos.forEach(function (p) {
+    x += '<trkpt lat="' + p.lat + '" lon="' + p.lng + '">';
+    if (typeof p.alt === 'number') x += '<ele>' + p.alt + '</ele>';
+    if (typeof p.t === 'number' && r.duracion > 0) x += '<time>' + new Date(p.t).toISOString() + '</time>';
+    x += '</trkpt>\n';
+  });
+  x += '</trkseg></trk>\n</gpx>\n';
+  return x;
+}
+
+var botonGpxExp = document.createElement('button');
+botonGpxExp.type = 'button';
+botonGpxExp.className = 'boton gris';
+botonGpxExp.textContent = '📤 Exportar GPX';
+btnBorrarRuta.parentNode.insertBefore(botonGpxExp, btnBorrarRuta);
+
+botonGpxExp.addEventListener('click', function () {
+  if (!rutaActual) return;
+  var blob = new Blob([crearGpx(rutaActual)], { type: 'application/gpx+xml' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = nombreDeRuta(rutaActual).replace(/[^a-zA-Z0-9áéíóúñÁÉÍÓÚÑ _-]/g, '').trim().replace(/ +/g, '-') + '.gpx';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+  detalleMsg.textContent = 'GPX creado. Búscalo en Descargas.';
+});
+
+var botonGpxImp = document.createElement('button');
+botonGpxImp.type = 'button';
+botonGpxImp.className = 'boton gris';
+botonGpxImp.style.cssText = 'width:100%;margin-bottom:10px';
+botonGpxImp.textContent = '📥 Importar GPX';
+btnImportar.parentNode.insertBefore(botonGpxImp, btnImportar.nextSibling);
+
+var archivoGpx = document.createElement('input');
+archivoGpx.type = 'file';
+archivoGpx.accept = '.gpx,application/gpx+xml,text/xml';
+archivoGpx.style.display = 'none';
+document.body.appendChild(archivoGpx);
+
+botonGpxImp.addEventListener('click', function () { archivoGpx.click(); });
+
+function leerPuntosGpx(nodos) {
+  var pts = [];
+  Array.prototype.forEach.call(nodos, function (n) {
+    var lat = parseFloat(n.getAttribute('lat'));
+    var lng = parseFloat(n.getAttribute('lon'));
+    if (isNaN(lat) || isNaN(lng)) return;
+    var ele = n.getElementsByTagName('ele')[0];
+    var tim = n.getElementsByTagName('time')[0];
+    var t = tim ? Date.parse(tim.textContent) : NaN;
+    pts.push({
+      lat: lat, lng: lng,
+      alt: ele ? parseFloat(ele.textContent) : null,
+      prec: 0,
+      t: isNaN(t) ? null : t
+    });
+  });
+  return pts;
+}
+
+archivoGpx.addEventListener('change', function () {
+  var archivo = archivoGpx.files[0];
+  archivoGpx.value = '';
+  if (!archivo) return;
+  var lector = new FileReader();
+  lector.onerror = function () { msgCopia.textContent = 'No he podido leer el archivo.'; };
+  lector.onload = function () {
+    var doc = new DOMParser().parseFromString(lector.result, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) {
+      msgCopia.textContent = 'Ese archivo no es un GPX válido.';
+      return;
+    }
+    var pois = [];
+    Array.prototype.forEach.call(doc.getElementsByTagName('wpt'), function (w) {
+      var nom = w.getElementsByTagName('name')[0];
+      var des = w.getElementsByTagName('desc')[0];
+      var lat = parseFloat(w.getAttribute('lat'));
+      var lng = parseFloat(w.getAttribute('lon'));
+      if (isNaN(lat) || isNaN(lng)) return;
+      pois.push({
+        lat: lat, lng: lng, icono: '📌',
+        nombre: nom ? nom.textContent : 'Punto',
+        nota: des ? des.textContent : ''
+      });
+    });
+
+    var rutas = [];
+    Array.prototype.forEach.call(doc.getElementsByTagName('trk'), function (trk) {
+      var nom = trk.getElementsByTagName('name')[0];
+      var pts = leerPuntosGpx(trk.getElementsByTagName('trkpt'));
+      if (pts.length >= 2) rutas.push({ nombre: nom ? nom.textContent : '', pts: pts });
+    });
+    if (!rutas.length) {
+      var pr = leerPuntosGpx(doc.getElementsByTagName('rtept'));
+      if (pr.length >= 2) rutas.push({ nombre: '', pts: pr });
+    }
+    if (!rutas.length) {
+      msgCopia.textContent = 'No he encontrado ninguna ruta dentro del GPX.';
+      return;
+    }
+
+    operacionOriginal('rutas', 'readonly', function (s) { return s.getAll(); })
+      .then(function (existentes) {
+        var claves = {};
+        existentes.forEach(function (r) { claves[r.fecha + '|' + r.puntos.length] = true; });
+        var nuevas = [];
+        rutas.forEach(function (g, i) {
+          var con = g.pts.filter(function (p) { return p.t !== null; });
+          var fecha = con.length ? con[0].t : Date.now() - i;
+          var duracion = con.length > 1 ? con[con.length - 1].t - con[0].t : 0;
+          var dist = 0;
+          for (var k = 1; k < g.pts.length; k++) dist += distanciaEntre(g.pts[k - 1], g.pts[k]);
+          if (claves[fecha + '|' + g.pts.length]) return;
+          g.pts.forEach(function (p) { if (p.t === null) p.t = fecha; });
+          nuevas.push({
+            nombre: g.nombre || 'Ruta importada', fecha: fecha, distancia: dist,
+            duracion: duracion, puntos: g.pts, estado: 'pendiente', estrellas: 0,
+            dificultad: '', pois: i === 0 ? pois : []
+          });
+        });
+        return Promise.all(nuevas.map(function (r) {
+          return operacionOriginal('rutas', 'readwrite', function (s) { return s.add(r); });
+        })).then(function () {
+          msgCopia.textContent = 'Importadas ' + nuevas.length + ' ruta(s) del GPX.';
+          abrirLista();
+        });
+      })
+      .catch(function () { msgCopia.textContent = 'No he podido importar el GPX.'; });
+  };
+  lector.readAsText(archivo);
+});
+
