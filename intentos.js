@@ -526,3 +526,67 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   });
 }
+
+var botonZona = document.createElement('button');
+botonZona.textContent = '⬇️';
+botonZona.style.cssText = 'position:absolute;z-index:1000;top:280px;right:12px;padding:12px 16px;font-size:22px;border:2px solid #e91e8c;border-radius:14px;background:#26262d;color:#f2f2f5;box-shadow:0 2px 8px rgba(0,0,0,.5);';
+document.body.appendChild(botonZona);
+
+var descargandoZona = false;
+
+function numeroTile(lat, lng, z) {
+  var n = Math.pow(2, z);
+  var x = Math.floor((lng + 180) / 360 * n);
+  var r = lat * Math.PI / 180;
+  var y = Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n);
+  return { x: x, y: y };
+}
+
+function listaTiles() {
+  var b = mapa.getBounds();
+  var base = (mapaActual === 'senderos') ? 'https://tile.opentopomap.org/' : 'https://tile.openstreetmap.org/';
+  var zMax = (mapaActual === 'senderos') ? 17 : 19;
+  var z0 = Math.round(mapa.getZoom());
+  var urls = [];
+  for (var z = z0; z <= Math.min(z0 + 2, zMax); z++) {
+    var a = numeroTile(b.getNorth(), b.getWest(), z);
+    var c = numeroTile(b.getSouth(), b.getEast(), z);
+    for (var x = a.x; x <= c.x; x++) {
+      for (var y = a.y; y <= c.y; y++) {
+        urls.push(base + z + '/' + x + '/' + y + '.png');
+      }
+    }
+  }
+  return urls;
+}
+
+botonZona.addEventListener('click', function () {
+  if (descargandoZona) return;
+  var urls = listaTiles();
+  if (urls.length > 150) {
+    avisar('La zona es demasiado grande (' + urls.length + ' cuadros). Acércate más y prueba otra vez. El máximo es 150.');
+    return;
+  }
+  if (!confirm('Se guardarán ' + urls.length + ' cuadros del mapa ' + (mapaActual === 'senderos' ? 'de senderos' : 'de calles') + ' para usarlos sin conexión. ¿Seguir?')) return;
+
+  descargandoZona = true;
+  var hechos = 0;
+  var fallos = 0;
+
+  function siguiente() {
+    if (hechos + fallos >= urls.length) {
+      descargandoZona = false;
+      avisar('Zona guardada: ' + hechos + ' cuadros' + (fallos ? ' (' + fallos + 'fallaron)' : '') + '.');
+      return;
+    }
+    var url = urls[hechos + fallos];
+    fetch(url)
+      .then(function (r) { if (r.ok) hechos++; else fallos++; })
+      .catch(function () { fallos++; })
+      .then(function () {
+        avisar('Guardando zona… ' + (hechos + fallos) + ' de ' + urls.length);
+        setTimeout(siguiente, 400);
+      });
+  }
+  siguiente();
+});
