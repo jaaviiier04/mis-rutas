@@ -770,3 +770,51 @@ archivoGpx.addEventListener('change', function () {
   lector.readAsText(archivo);
 });
 
+/* ===== ESTADÍSTICAS: DESNIVEL Y VELOCIDAD ===== */
+function desnivel(r) {
+  var alts = (r.puntos || []).map(function (p) { return p.alt; })
+    .filter(function (a) { return typeof a === 'number' && !isNaN(a); });
+  if (alts.length < 5) return null;
+
+  // Suavizar: media de 5 lecturas seguidas
+  var s = alts.map(function (v, i) {
+    var suma = 0, n = 0;
+    for (var k = i - 2; k <= i + 2; k++) {
+      if (k >= 0 && k < alts.length) { suma += alts[k]; n++; }
+    }
+    return suma / n;
+  });
+
+  // Solo cuenta cambios de 3 metros o más
+  var ref = s[0], sube = 0, baja = 0;
+  s.forEach(function (v) {
+    if (v - ref >= 3) { sube += v - ref; ref = v; }
+    else if (ref - v >= 3) { baja += ref - v; ref = v; }
+  });
+  return { sube: Math.round(sube), baja: Math.round(baja) };
+}
+
+function textoEstadisticas(r) {
+  var partes = [];
+  var d = desnivel(r);
+  if (d) partes.push('↗ ' + d.sube + ' m · ↘ ' + d.baja + ' m');
+  if (r.duracion > 0 && r.distancia > 0) {
+    partes.push((r.distancia / 1000 / (r.duracion / 3600000)).toFixed(1) + ' km/h de media');
+  }
+  return partes.join(' · ');
+}
+
+var abrirDetalleConPois = abrirDetalle;
+abrirDetalle = function (r) {
+  abrirDetalleConPois(r);
+  var t = textoEstadisticas(r);
+  if (t) detalleDatos.textContent += ' · ' + t;
+};
+
+var resumenConIntentos = resumenDeRuta;
+resumenDeRuta = function (r) {
+  var t = resumenConIntentos(r);
+  var d = desnivel(r);
+  if (d) t += ' · ↗ ' + d.sube + ' m';
+  return t;
+};
