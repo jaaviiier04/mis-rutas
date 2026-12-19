@@ -1,0 +1,17 @@
+{
+  "name": "Mis rutas"
+  "short_name": "Mis rutas",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a1a1f",
+  "theme_color": "#1a1a1f",
+  "icons": [
+    { 
+      "src": "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20512%20512'%3E%3Crect%20width='512'%20height='512'%20fill='%23e91e8c'/%3E%3Ctext%20x='256'%20y='350'%20font-size='300'%20text-anchor='middle'%3E🥾%3C/text%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
