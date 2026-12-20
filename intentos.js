@@ -904,4 +904,173 @@ archivoCopia.addEventListener('change', function () {
   };
   lector.readAsText(archivo);
 });
-          
+
+/* ===== GUÍA POR VOZ ===== */
+var guiaOn = true;
+try { guiaOn = localStorage.getItem('guiaVoz') !== 'no'; } catch (e) {}
+
+var botonVoz = document.createElement('button');
+botonVoz.style.cssText = 'position:absolute;z-index:1000;top:340px;right:12px;padding:12px 16px;font-size:22px;border: 2px solid #e91e8c;border-radius:14px;background:#26262d;color:#f2f2f5;box-shadow:0 2px 8px rgba(0,0,0,.5);';
+document.body.appendChild(botonVoz);
+function pintarBotonVoz() { botonVoz.textContent = guiaOn ? '🔊' : '🔇'; }
+pintarBotonVoz();
+botonVoz.addEventListener('click', function () {
+  guiaOn = !guiaOn;
+  try { localStorage.setItem('guiaVoz', guiaOn ? 'si' : 'no'); } catch (e) {}
+  pintarBotonVoz();
+  if (guiaOn) decir('Voz activada.');
+  else if ('speechSynthesis' in window) speechSynthesis.cancel();
+});
+
+function decir(texto) {
+  if (!guiaOn || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(texto);
+  u.lang = 'es-ES';
+  speechSynthesis.speak(u);
+}
+
+function radianes(x) { return x * Math.PI / 180; }
+
+function rumboEntre(a, b) {
+  var y = Math.sin(radianes(b.lng - a.lng)) * Math.cos(radianes(b.lat));
+  var x = Math.cos(radianes(a.lat)) * Math.sin(radianes(b.lat)) -
+          Math.sin(radianes(a.lat)) * Math.cos(radianes(b.lat)) * Math.cos(radianes(b.lng - a.lng));
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+
+function diferenciaAngulo(a, b) {
+  return ((b - a + 540) % 360) - 180; // positivo = derecha
+}
+
+var guiaRuta = null;   // la línea amarilla para la que se calculó la guía
+var guiaPts = [];
+var guiaCum = [];
+var guiaGiros = [];
+var guiaSeg = 0;
+var guiaPrimera = true;
+var guiaAvisos = {};
+var guiaFuera = 0;
+var guiaUltimoFuera = 0;
+var guiaLlegado = false;
+
+function prepararGuia() {
+  guiaRuta = lineaVista; 
+  guiaPts = lineaVista.getLatLngs().map(function (p) { return { lat: p.lat, lng: p.lng }; });
+  guiaCum = [0];
+  for (var i = 1; i < guiaPts.length; i++) {
+    guiaCum.push(guiaCum[i - 1] + distanciaEntre(guiaPts[i - 1], guiaPts[i]));
+  }
+  var ang = [];
+  for (var k = 0; k < guiaPts.length; k++) {
+    var a = k, b = k;
+    while (a > 0 && guiaCum[k] - guiaCum[a] < 25) a--;
+    while (b < guiaPts.length - 1 && guiaCum[b] - guiaCum[k] < 25) b++;
+    if (guiaCum[k] - guiaCum[a] < 15 || guiaCum[b] - guiaCum[k] < 15) { ang.push(0); continue; }
+    ang.push(diferenciaAngulo(rumboEntre(guiaPts[a], guiaPts[k]), rumboEntre(guiaPts[k], guiaPts[b])));
+  }
+  guiaGiros = [];
+  for (var m = 0; m < ang.length; m++) {
+    if (Math.abs(ang[m]) < 40) continue;
+    var esPico = true;
+    for (var j = 0; j < ang.length; j++) {
+      if (j === m || Math.abs(guiaCum[j] - guiaCum[m]) > 30) continue;
+      if (Math.abs(ang[j]) > Math.abs(ang[m]) || (Math.abs(ang[j]) === Math.abs(ang[m]) && j < m)) { esPico = false; break; }
+    }
+    if (esPico) guiaGiros.push({ cum: guiaCum[m], ang: ang[m] });
+  }
+  guiaSeg = 0;
+  guiaPrimera = true;
+  guiaAvisos = {};
+  guiaFuera = 0;
+  guiaLlegado = false;
+}
+
+function fraseGiro(g) {
+  var lado = g.ang > 0 ? 'derecha' : 'izquierda';
+  var a = Math.abs(g.ang);
+  if (a >= 120) return 'haz un giro cerrado a la ' + lado;
+  if (a < 70) return 'gira ligeramente a la ' + lado;
+  return 'gira a la ' + lado;
+}
+
+function guiar(c) {
+  if (estado !== 'grabando' || !lineaVista || c.accuracy > 30) return;
+  if (guiaRuta !== lineaVista) prepararGuia();
+  if (guiaPts.length < 2) return;
+
+  var cosLat = Math.cos(radianes(c.latitude));
+  var px = c.longitude * cosLat * 111320;
+  var py = c.latitude * 110540;
+  var desde = guiaPrimera ? 0 : Math.max(0, guiaSeg - 5);
+  var hasta = guiaPrimera ? guiaPts.length - 2 : Math.min(guiaPts.length - 2, guiaSeg + 150);
+
+  var mejorD = Infinity, mejorSeg = guiaSeg, mejorProg = 0;
+  for (var i = desde; i <= hasta; i++) {
+    var ax = guiaPts[i].lng * cosLat * 111320, ay = guiaPts[i].lat * 110540;
+    var bx = guiaPts[i + 1].lng * cosLat * 111320, by = guiaPts[i + 1].lat * 110540;
+    var dx = bx - ax, dy = by - ay;
+    var l2 = dx * dx + dy * dy;
+    var t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    var d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    if (d < mejorD) {
+      mejorD = d;
+      mejorSeg = i;
+      mejorProg = guiaCum[i] + t * (guiaCum[i + 1] - guiaCum[i]);
+    }
+  }
+  guiaSeg = mejorSeg;
+  guiaPrimera = false;
+
+  // Fuera de la ruta
+  if (mejorD > 40) {
+    guiaFuera++;
+    if (guiaFuera >= 3 && Date.now() - guiaUltimoFuera > 30000) {
+      guiaUltimoFuera = Date.now();
+      decir('Te has salido de la ruta');
+      avisar('Te has salido de la ruta (a ' + Math.round(mejorD) + ' m).');
+    }
+    return;
+  }
+  if (guiaFuera >= 3) decir('Has vuelto a la ruta');
+  guiaFuera = 0;
+
+  // Llegada
+  var queda = guiaCum[guiaCum.length - 1] - mejorProg;
+  if (queda < 25 && !guiaLlegado && guiaCum[guiaCum.length - 1] > 60) {
+    guiaLlegado = true;
+    decir('Has llegado al final de la ruta');
+    avisar('Has llegado al final de la ruta.');
+    return;
+  }
+
+  // Siguiente giro 
+  for (var g = 0; g < guiaGiros.length; g++) {
+    var dist = guiaGiros[g].cum - mejorProg;
+    if(dist < -10) { guiaAvisos[g + 'a'] = guiaAvisos[g + 'b'] = true; continue; }
+    if (dist <= 300) avisar('Siguiente: ' + fraseGiro(guiaGiros[g]) + ' en ' + Math.max(0, Math.round(dist / 10) * 10) + ' m');
+    if (dist <= 35 && !guiaAvisos[g + 'b']) {
+      guiaAvisos[g + 'b'] = guiaAvisos[g + 'a'] = true;
+      decir(fraseGiro(guiaGiros[g]) + ' ahora');
+    } else if (dist <= 120 && !guiaAvisos[g + 'a']) {
+      guiaAvisos[g + 'a'] = true;
+      decir('En ' + Math.round(dist / 10) * 10 + ' metros, ' + fraseGiro(guiaGiros[g]));
+    }
+    break;
+  }
+}
+
+var nuevoPuntoSinGuia = nuevoPunto;
+nuevoPunto = function (pos) {
+  nuevoPuntoSinGuia(pos);
+  try { guiar(pos.coords); } catch (e) {}
+};
+
+// Al pulsar Iniciar con una ruta en el mapa, se activa la guía
+btnIniciar.addEventListener('click', function () {
+  if (lineaVista && guiaOn) {
+    guiaRuta = null;
+    decir('Guía activada. Sigue la línea amarilla.');
+  }
+});
