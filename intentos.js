@@ -818,3 +818,90 @@ resumenDeRuta = function (r) {
   if (d) t += ' · ↗ ' + d.sube + ' m';
   return t;
 };
+
+/* ===== COPIA DE SEGURIDAD QUE FUSIONA ===== */
+archivoCopia.removeEventListener('change', importarCopia);
+
+function unirListas(local, copia, clave) {
+  var res = (local || []).slice();
+  var vistas = {};
+  res.forEach(function (x) { vistas[clave(x)] = true; });
+  (copia || []).forEach(function (x) {
+    var k = clave(x);
+    if (!vistas[k]) { vistas[k] = true; res.push(x); }
+  });
+  return res;
+}
+
+function fusionarRuta(local, copia) {
+  var cambio = false;
+  ['nombre', 'dificultad', 'notas'].forEach(function (c) {
+    if (!local[c] && copia[c]) { local[c] = copia[c]; cambio = true; }
+  });
+  if (!local.estrellas && copia.estrellas) { local.estrellas = copia.estrellas; cambio = true; }
+  if ((local.estado || 'pendiente') === 'pendiente' && copia.estado === 'hecha') {
+    local.estado = 'hecha';
+    cambio = true;
+  }
+
+  var listas = [
+    ['intentos', function (x) { return x.fecha + '|' + x.duracion; }],
+    ['pois', function (x) { return x.lat + '|' + x.lng + '|' + x.nombre; }],
+    ['fotos', function (x) { return x.fecha + '|' + x.img.length; }]
+  ];
+  listas.forEach(function (par) {
+    var antes = (local[par[0]] || []).length;
+    var unida = unirListas(local[par[0]], copia[par[0]], par[1]);
+    if (unida.length !== antes) { local[par[0]] = unida; cambio = true; }
+  });
+  return cambio;
+}
+
+archivoCopia.addEventListener('change', function () {
+  var archivo = archivoCopia.files[0];
+  archivoCopia.value = '';
+  if (!archivo) return;
+  var lector = new FileReader();
+  lector.onerror = function () { msgCopia.textContent = 'No he podido leer el archivo.'; };
+  lector.onload = function () {
+    var datos;
+    try { datos = JSON.parse(lector.result); } catch (e) {
+      msgCopia.textContent = 'Ese archivo no es una copia válida.';
+      return;
+    }
+    if (!datos || datos.app !== 'mis-rutas' || !Array.isArray(datos.rutas)) {
+      msgCopia.textContent = 'Ese archivo no es una copia de esta app.';
+      return;
+    }
+
+    operacionOriginal('rutas', 'readonly', function (s) { return s.getAll(); })
+      .then(function (existentes) {
+        var porClave = {};
+        existentes.forEach(function (r) { porClave[r.fecha + '|' + r.puntos.length] = r; });
+        var nuevas = 0, actualizadas = 0, tareas = [];
+
+        datos.rutas.forEach(function (c) {
+          if (!c || !c.fecha || !Array.isArray(c.puntos)) return;
+          var local = porClave[c.fecha + '|' + c.puntos.length];
+          if (local) {
+            if (fusionarRuta(local, c)) {
+              actualizadas++;
+              tareas.push(operacionOriginal('rutas', 'readwrite', function (s) { return s.put(local); }));
+            }
+          } else {
+            nuevas++;
+            delete c.id;
+            tareas.push(operacionOriginal('rutas', 'readwrite', function (s) { return s.add(c); }));
+          }
+        });
+
+        return Promise.all(tareas).then(function () {
+          msgCopia.textContent = 'Copia cargada: ' + nuevas + ' ruta(s) nueva(s) y ' + actualizadas + ' actualizada(s).';
+          abrirLista();
+        });
+      })
+      .catch(function () { msgCopia.textContent = 'No he podido cargar la copia.'; });
+  };
+  lector.readAsText(archivo);
+});
+          
