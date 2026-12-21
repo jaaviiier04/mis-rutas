@@ -1242,3 +1242,47 @@ operacion = function (almacen, modo, fn) {
   }
   return operacionConPois(almacen, modo, fn);
 };
+
+/* ===== BUSCADOR DE LUGARES ===== */
+var botonBuscar = document.createElement('button');
+botonBuscar.textContent = '🔍';
+botonBuscar.style.cssText = 'position:absolute;z-index:1000;top:460px;right:12px;padding:12px 16px;font-size:22px;border:2px solid #e91e8c;border-radius:14px;background:#26262d;color:#f2f2f5;box-shadow:0 2px 8px rgba(0,0,0,.5);';
+document.body.appendChild(botonBuscar);
+
+var marcaLugar = null;
+
+botonBuscar.addEventListener('click', function () {
+  var q = prompt('¿Qué lugar buscas? (pueblo, monte, calle...)', '');
+  if (!q || !q.trim()) return;
+  avisar('Buscando…');
+  fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=es&q=' + encodeURIComponent(q.trim()))
+    .then(function (r) {
+      if (!r.ok) throw new Error('error');
+      return r.json();
+    })
+    .then(function (res) {
+      if (!res.length) { avisar('No he encontrado ese lugar.'); return; }
+      var elegido = res[0];
+      if (res.length > 1) {
+        var lista = res.map(function (x, i) { return (i + 1) + ' ' + x.display_name; }).join('\n');
+        var n = prompt('Escribe el número del lugar:\n' + lista, '1');
+        if (n === null) { ocultarAviso(); return; }
+        elegido = res[(parseInt(n, 10) || 1) - 1] || res[0];
+      }
+      var ll = [parseFloat(elegido.lat), parseFloat(elegido.lon)];
+      if (marcaLugar) mapa.removeLayer(marcaLugar);
+      marcaLugar = L.marker(ll).addTo(mapa).bindPopup(elegido.display_name);
+      if (elegido.boundingbox) {
+        var b = elegido.boundingbox.map(parseFloat);
+        mapa.fitBounds([[b[0], b[2]], [b[1], b[3]]], { maxZoom: 16 });
+      } else {
+        mapa.setView(ll, 15);
+      }
+      avisar('Lugar encontrado.');
+    })
+    .catch(function () { avisar('No he podido buscar. Comprueba la conexión.'); });
+});
+
+btnIniciar.addEventListener('click', function () {
+  if (marcaLugar) { mapa.removeLayer(marcaLugar); marcaLugar = null; }
+});
