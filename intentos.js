@@ -1286,3 +1286,155 @@ botonBuscar.addEventListener('click', function () {
 btnIniciar.addEventListener('click', function () {
   if (marcaLugar) { mapa.removeLayer(marcaLugar); marcaLugar = null; }
 });
+
+/* ===== EDITAR EL RECORRIDO DE UNA RUTA GUARDADA ===== */
+var botonEditar = document.createElement('button');
+botonEditar.type = 'button';
+botonEditar.className = 'boton gris';
+botonEditar.textContent = '✏️ Editar recorrido';
+btnBorrarRuta.parentNode.insertBefore(botonEditar, btnBorrarRuta);
+
+var barraEd = document.createElement('div');
+barraEd.style.cssText = 'position:absolute;z-index:1500;left:12px;right:12px;bottom:16px;padding:12px;border-radius:16px;background:#26262d;color:#f2f2f5;border:2px solid #e91e8c;box-shadow:0 4px 16px rgba(0,0,0,.7);display:none;';
+var infoEd = document.createElement('div');
+infoEd.style.cssText = 'margin-bottom:10px;font-size:18px;font-weight:bold;text-align:center;color:#ff6fb5;';
+var filaEd = document.createElement('div');
+filaEd.style.cssText = 'display:flex;gap:10px;';
+var botonEdGuardar = document.createElement('button');
+botonEdGuardar.className = 'boton rosa';
+botonEdGuardar.textContent = '💾 Guardar';
+var botonEdCancelar = document.createElement('button');
+botonEdCancelar.className = 'boton rojo';
+botonEdCancelar.textContent = '✕ Cancelar';
+filaEd.appendChild(botonEdGuardar);
+filaEd.appendChild(botonEdCancelar);
+barraEd.appendChild(infoEd);
+barraEd.appendChild(filaEd);
+document.body.appendChild(barraEd);
+
+var editando = false;
+var edRuta = null;
+var edPts = [];
+var edMarcas = [];
+var edLinea = L.polyline([], { color: '#4dd0e1', weight: 5}).addTo(mapa);
+
+function edDist() {
+  var d = 0;
+  for (var i = 1; i < edPts.length; i++) d += distanciaEntre(edPts[i - 1], edPts[i]);
+  return d;
+}
+
+function edActualizar() {
+  edLinea.setLatLngs(edPts.map(function (p) { return [p.lat, p.lng]; }));
+  infoEd.textContent = edPts.length + ' puntos · ' + formatoDistancia(edDist());
+}
+
+function edMarcadores() {
+  edMarcas.forEach(function (m) { mapa.removeLayer(m); });
+  edMarcas = [];
+  edPts.forEach(function (p, i) {
+    var m = L.marker([p.lat, p.lng], {
+      draggable: true,
+      icon: L.divIcon({
+        className: '',
+        html: '<div style="width:18px;height:18px;border-radius:50%;background:#e91e8c;border:3px solid #fff;box-sizing:border-box"></div>',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9]
+      })
+    }).addTo(mapa);
+    m._i = i;
+    m.on('drag', function (e) {
+      var pos = e.target.getLatLng();
+      edPts[m._i].lat = pos.lat;
+      edPts[m._i].lng = pos.lng;
+      edActualizar();
+    });
+    m.on('click', function () {
+      if (edPts.length <= 2) { alert('La ruta necesita al menos 2 puntos.'); return; }
+      if (!confirm('¿Quitar este punto?')) return;
+      edPts.splice(m._i, 1);
+      edMarcadores();
+      edActualizar();
+    });
+    edMarcas.push(m);
+  });
+}
+
+function simplificarPts(pts) {
+  if (pts.length <= 80) return pts.map(function (p) { return Object.assign({}, p); });
+  var res = [];
+  for (var k = 0; k < 80; k++) {
+    res.push(Object.assign({}, pts[Math.round(k * (pts.length - 1) / 79)]));
+  }
+  return res;
+}
+
+function salirEdicion() {
+  editando = false;
+  edMarcas.forEach(function (m) { mapa.removeLayer(m); });
+  edMarcas = [];
+  edLinea.setLatLngs([]);
+  barraEd.style.display = 'none';
+  elControles.classList.remove('oculto');
+  elPanel.classList.remove('oculto');
+  ocultarAviso();
+}
+
+botonEditar.addEventListener('click', function () {
+  if (!rutaActual) return;
+  if (estado !== 'parado') { alert('No puedes editar mientras grabas.'); return; }
+  if (planificando) return;
+  if (rutaActual.puntos.length > 80 &&
+      !confirm('Para editarla se simplificará el recorrido a 80 puntos. ¿Seguir?')) return;
+
+  edRuta = rutaActual;
+  edPts = simplificarPts(edRuta.puntos);
+  pantallaDetalle.classList.add('oculto');
+  pantallaRutas.classList.add('oculto');
+  quitarVista();
+  elControles.classList.add('oculto');
+  elPanel.classList.add('oculto');
+  barraEd.style.display = 'block';
+  editando = true;
+  edMarcadores();
+  edActualizar();
+  mapa.fitBounds(edLinea.getBounds(), { padding: [40, 40] });
+  avisar('Arrastra un punto para moverlo. Toca un punto para quitarlo. Toca la línea para añadir uno.');
+});
+
+mapa.on('click', function (e) {
+  if (!editando) return;
+  var p = mapa.latLngToLayerPoint(e.latlng);
+  var mejor = Infinity, pos = -1;
+  for (var i = 0; i < edPts.length - 1; i++) {
+    var d = L.LineUtil.pointToSegmentDistance(
+      p, mapa.latLngToLayerPoint(edPts[i]), mapa.latLngToLayerPoint(edPts[i + 1]));
+    if (d < mejor) { mejor = d; pos = i; }
+  }
+
+  var nuevo = { lat: e.latlng.lat, lng: e.latlng.lng, alt: null, prec: 0, t: edPts[edPts.length - 1].t };
+  if (mejor < 25 && pos > -1) edPts.splice(pos + 1, 0, nuevo);
+  else edPts.push(nuevo);
+  edMarcadores();
+  edActualizar();
+});
+
+botonEdGuardar.addEventListener('click', function () {
+  edRuta.puntos = edPts;
+  edRuta.distancia = edDist();
+  var r = edRuta;
+  operacion('rutas', 'readwrite', function (s) { return s.put(r); })
+    .then(function () {
+      salirEdicion();
+      rutaActual = null;
+      abrirLista();
+    })
+    .catch(function () { alert('No he podido guardar los cambios.'); });
+});
+
+botonEdCancelar.addEventListener('click', function () {
+  if (!confirm('¿Descartar los cambios?')) return;
+  salirEdicion();
+  rutaActual = null;
+  abrirLista();
+});
