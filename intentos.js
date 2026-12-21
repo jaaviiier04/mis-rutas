@@ -1540,3 +1540,17 @@ nuevoPunto = function (pos) {
 btnPausar.addEventListener('click', ocultarResta);
 btnTerminar.addEventListener('click', ocultarResta);
 btnQuitarVista.addEventListener('click', ocultarResta);
+
+/* ===== VIBRACIÓN EN LOS AVISOS ===== */
+var decirSinVibrar = decir;
+decir = function (texto) {
+  try {
+    if (navigator.vibrate) {
+      if (texto.indexOf('derecha') > -1) navigator.vibrate([400]);
+      else if (texto.indexOf('izquierda') > -1) navigator.vibrate([150, 120, 150]);
+      else if (texto.indexOf('salido') > -1) navigator.vibrate([600, 150, 600]);
+      else if (texto.indexOf('llegado') > -1) navigator.vibrate([100, 80, 100, 80, 300]);
+    }
+  } catch (e) {}
+  decirSinVibrar(texto);
+};
