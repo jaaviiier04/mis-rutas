@@ -1510,3 +1510,33 @@ abrirDetalle = function (r) {
   dibujarPerfil(r);
 };
 
+/* ===== DISTANCIA RESTANTE EN LA RUTA QUE SIGUES ===== */
+var cartelResta = document.createElement('div');
+cartelResta.style.cssText = 'position:absolute;z-index:1000;top:160px;left:12px;padding:10px 14px;font-size:17px;font-weight:bold;border:2px solid #e91e8c;border-radius:14px;background:#26262d;color:#ff6fb5;box-shadow:0 2px 8px rgba(0,0,0,.5);display:none;';
+document.body.appendChild(cartelResta);
+
+function ocultarResta() { cartelResta.style.display = 'none'; }
+
+var nuevoPuntoConGuia = nuevoPunto;
+nuevoPunto = function (pos) {
+  nuevoPuntoConGuia(pos);
+  try {
+    if (estado !== 'grabando' || !lineaVista || guiaRuta !== lineaVista || guiaPts.length < 2) {
+      ocultarResta();
+      return;
+    }
+    var total = guiaCum[guiaCum.length - 1];
+    var punto = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    var base = guiaPts[guiaSeg];
+    var largo = guiaCum[guiaSeg + 1] - guiaCum[guiaSeg];
+    var hecho = guiaCum[guiaSeg] + Math.min(distanciaEntre(base, punto), largo);
+    var queda = Math.max(0, total - hecho);
+    var porcentaje = Math.min(100, Math.round(hecho / total * 100));
+    cartelResta.textContent = 'Quedan ' + formatoDistancia(queda) + ' · ' + porcentaje + '%';
+    cartelResta.style.display = 'block';
+  } catch (e) {}
+};
+
+btnPausar.addEventListener('click', ocultarResta);
+btnTerminar.addEventListener('click', ocultarResta);
+btnQuitarVista.addEventListener('click', ocultarResta);
