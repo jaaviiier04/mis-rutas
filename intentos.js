@@ -1209,3 +1209,36 @@ botonMic.addEventListener('click', function () {
   pintarPanelAudio();
   panelAudio.style.display = 'block';
 });
+
+/* ===== PUNTOS DE INTERÉS AL GUARDAR UN INTENTO ===== */
+var operacionConPois = operacion;
+operacion = function (almacen, modo, fn) {
+  if (almacen === 'rutas' && modo === 'readwrite' && rutaObjetivo && poiGrabando.length) {
+    var anadidos = false;
+    return operacionConPois(almacen, modo, function (s) {
+      return fn({
+        add: function (o) { return s.add(o); },
+        get: function (k) { return s.get(k); },
+        getAll: function () { return s.getAll(); },
+        delete: function (k) { return s.delete(k); },
+        put: function (o) {
+          if (o && o.id === rutaObjetivo.id && o.intentos) {
+            o.pois = o.pois || [];
+            poiGrabando.forEach(function (p) {
+              var repetido = o.pois.some(function (q) {
+                return q.lat === p.lat && q.lng === p.lng && q.nombre === p.nombre;
+              });
+              if (!repetido) o.pois.push(p);
+            });
+            anadidos = true;
+          }
+          return s.put(o);
+        }
+      });
+    }).then(function (res) {
+      if (anadidos) vaciarPoisGrab();
+      return res;
+    });
+  }
+  return operacionConPois(almacen, modo, fn);
+};
