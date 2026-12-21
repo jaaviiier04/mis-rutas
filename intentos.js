@@ -1074,3 +1074,138 @@ btnIniciar.addEventListener('click', function () {
     decir('Guía activada. Sigue la línea amarilla.');
   }
 });
+
+/* ===== AUDIOS PROPIOS PARA LA GUÍA ===== */
+var FRASES = [
+  ['derecha', 'Gira a la derecha'], 
+  ['izquierda', 'Gira a la izquierda'],
+  ['ligeraDerecha', 'Gira ligeramente a la derecha'],
+  ['ligeraIzquierda', 'Gira ligeramente a la izquierda'],
+  ['cerradoDerecha', 'Giro cerrado a la derecha'],
+  ['cerradoIzquierda', 'Giro cerrado a la izquierda'],
+  ['fuera', 'Te has salido de la ruta'],
+  ['llegada', 'Has llegado al final']
+];
+var audios = {};
+
+FRASES.forEach(function (f) {
+  operacionOriginal('meta', 'readonly', function (s) { return s.get('audio_' + f[0]); })
+    .then(function (m) { if (m && m.blob) audios[f[0]] = m.blob; })
+    .catch(function () {});
+});
+
+function claveAudio(t) {
+  var lado = t.indexOf('derecha') > -1 ? 'Derecha' : (t.indexOf('izquierda') > -1 ? 'Izquierda' : '');
+  if (t.indexOf('salido') > -1) return 'fuera';
+  if (t.indexOf('llegado') > -1) return 'llegada';
+  if (!lado) return null;
+  if (t.indexOf('cerrado') > -1) return 'cerrado' + lado;
+  if (t.indexOf('ligeramente') > -1) return 'ligera' + lado;
+  return lado.toLowerCase();
+}
+
+function sonar(blob) {
+  var url = URL.createObjectURL(blob);
+  var a = new Audio(url);
+  a.onended = function () { URL.revokeObjectURL(url); };
+  return a.play();
+}
+
+var decirVoz = decir;
+decir = function (texto) {
+  var k = claveAudio(texto);
+  if (guiaOn && k && audios[k]) {
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    sonar(audios[k]).catch(function () {decirVoz(texto); });
+    return;
+  }
+  decirVoz(texto);
+};
+
+var botonMic = document.createElement('button');
+botonMic.textContent = '🎙';
+botonMic.style.cssText = 'position:absolute;z-index:1000;top:400px;right:12px;padding:12px 16px;font-size:22px;border:2px solid #e91e8c;border-radius:14px;background:#26262d;color:#f2f2f5;box-shadow:0 2px 8px rgba(0,0,0,.5);';
+document.body.appendChild(botonMic);
+
+var panelAudio = document.createElement('div');
+panelAudio.style.cssText = 'position:fixed;inset:0;z-index:3500;background:#1a1a1f;color:#f2f2f5;overflow-y:auto;padding:14px;display:none;';
+document.body.appendChild(panelAudio);
+
+var grabadora = null;
+var trozos = [];
+
+function pintarPanelAudio() {
+  panelAudio.innerHTML = '';
+  var cab = document.createElement('div');
+  cab.style.cssText = 'display:flex;gap:12px;align-items:center;margin-bottom:14px;';
+  var volver = document.createElement('button');
+  volver.className = 'boton gris';
+  volver.style.flex = '0 0 auto';
+  volver.textContent = '← Mapa';
+  volver.onclick = function () { panelAudio.style.display = 'none'; };
+  var h = document.createElement('div');
+  h.textContent = 'Mis audios de la guía';
+  h.style.cssText = 'font-size:20px;font-weight:bold;color:#ff6fb5;';
+  cab.appendChild(volver);
+  cab.appendChild(h);
+  panelAudio.appendChild(cab);
+
+  FRASES.forEach(function (f) {
+    var caja = document.createElement('div');
+    caja.className = 'intento-fila';
+    caja.style.flexWrap = 'wrap';
+    var t = document.createElement('span');
+    t.textContent = (audios[f[0]] ? '✅ ' : '⬜ ') + f[1];
+    t.style.flex = '1 0 100%';
+    var g = document.createElement('button');
+    g.textContent = '🎙 Grabar';
+    g.onclick = function () { grabarAudio(f[0], g); };
+    caja.appendChild(t);
+    caja.appendChild(g);
+    if (audios[f[0]]) {
+      var e = document.createElement('button');
+      e.textContent = '▶ Escuchar';
+      e.onclick = function () {sonar(audios[f[0]]); };
+      var b = document.createElement('button');
+      b.textContent = '✕ Borrar';
+      b.onclick = function () {
+        delete audios[f[0]];
+        operacionOriginal('meta', 'readwrite', function (s) { return s.delete('audio_' + f[0]); })
+          .then(pintarPanelAudio);
+      };
+      caja.appendChild(e);
+      caja.appendChild(b);
+    }
+    panelAudio.appendChild(caja);
+  });
+}
+
+function grabarAudio(clave, boton) {
+  if (grabadora) { grabadora.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    alert('Este navegador no puede grabar audio.');
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
+    trozos = [];
+    grabadora = new MediaRecorder(flujo);
+    grabadora.ondataavailable = function (e) { if (e.data.size) trozos.push(e.data); };
+    grabadora.onstop = function () {
+      flujo.getTracks().forEach(function (p) { p.stop(); });
+      grabadora = null;
+      var blob = new Blob(trozos, { type: trozos.length ? trozos[0].type : 'audio/webm' });
+      audios[clave] = blob;
+      operacionOriginal('meta', 'readwrite', function (s) { return s.put({ clave: 'audio_' + clave, blob: blob }); })
+        .then(pintarPanelAudio);
+    };
+    grabadora.start();
+    boton.textContent = '⏹ Parar';
+  }).catch(function () {
+    alert('No tengo permiso para usar el micrófono. Actívalo en los permisos del sitio en Chrome.');
+  });
+}
+
+botonMic.addEventListener('click', function () {
+  pintarPanelAudio();
+  panelAudio.style.display = 'block';
+});
