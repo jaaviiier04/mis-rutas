@@ -1438,3 +1438,75 @@ botonEdCancelar.addEventListener('click', function () {
   rutaActual = null;
   abrirLista();
 });
+
+/* ===== PERFIL DE ALTURA ===== */  
+var perfil = document.createElement('canvas');
+perfil.style.cssText = 'width:100%;height:150px;margin-top:16px;border-radius:14px;background:#26262d;border:2px solid #4a4a55;display:none;box-sizing:border-box;';
+detalleDatos.parentNode.insertBefore(perfil, detalleDatos.nextSibling);
+
+function dibujarPerfil(r) {
+  var pts = r.puntos || [];
+  var alts = [], dists = [], d = 0;
+  pts.forEach(function (p, i) {
+    if (i > 0) d += distanciaEntre(pts[i - 1], p);
+    if (typeof p.alt === 'number' && !isNaN(p.alt)) { alts.push(p.alt); dists.push(d); }
+  });
+  if (alts.length < 5) { perfil.style.display = 'none'; return; }
+  perfil.style.display = 'block';
+
+  var suave = alts.map(function (v, i) {
+    var suma = 0, n = 0;
+    for (var k = i - 2; k <= i + 2; k++) {
+      if (k >= 0 && k < alts.length) { suma += alts[k]; n++; }
+    }
+    return suma / n;
+  });
+
+  var dpr = window.devicePixelRatio || 1;
+  var ancho = perfil.clientWidth, alto = perfil.clientHeight;
+  perfil.width = ancho * dpr;
+  perfil.height = alto * dpr;
+  var ctx = perfil.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  var min = Math.min.apply(null, suave), max = Math.max.apply(null, suave);
+  if (max - min < 10) { var medio = (max + min) / 2; min = medio - 5; max = medio + 5; }
+  var izq = 46, der = 8, arr = 10, aba = 22;
+  var total = dists[dists.length - 1] || 1;
+
+  function px(m) { return izq + (m / total) * (ancho - izq - der); }
+  function py(a) { return arr + (1 - (a - min) / (max - min)) * (alto - arr - aba); }
+
+  ctx.beginPath();
+  ctx.moveTo(px(dists[0]), alto - aba);
+  suave.forEach(function (a, i) { ctx.lineTo(px(dists[i]), py(a)); });
+  ctx.lineTo(px(dists[dists.length - 1]), alto - aba);
+  ctx.fillStyle = 'rgba(233,30,140,0.25)';
+  ctx.fill();
+
+  ctx.beginPath();
+  suave.forEach(function (a, i) {
+    if (i === 0) ctx.moveTo(px(dists[i]), py(a));
+    else ctx.lineTo(px(dists[i]), py(a));
+  });
+  ctx.strokeStyle = '#ff6fb5';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#a9a9b5';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(Math.round(max) + ' m', izq - 6, arr + 10);
+  ctx.fillText(Math.round(min) + ' m', izq - 6, alto - aba);
+  ctx.textAlign = 'left';
+  ctx.fillText('0', izq, alto - 6);
+  ctx.textAlign = 'right';
+  ctx.fillText(formatoDistancia(total), ancho - der, alto - 6);
+}
+
+var abrirDetalleConPerfil = abrirDetalle;
+abrirDetalle = function (r) {
+  abrirDetalleConPerfil(r);
+  dibujarPerfil(r);
+};
+
