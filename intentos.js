@@ -1554,3 +1554,31 @@ decir = function (texto) {
   } catch (e) {}
   decirSinVibrar(texto);
 };
+
+/* ===== PAUSA AUTOMÁTICA CUANDO TE PARAS ===== */
+var SEGUNDOS_PARADO = 120;
+var ultimoMovimiento = Date.now();
+
+var nuevoPuntoSinPausa = nuevoPunto;
+nuevoPunto = function (pos) {
+  var antes = puntos.length;
+  nuevoPuntoSinPausa(pos);
+  // Con mala señal no se cuenta como estar parado
+  if (puntos.length > antes || pos.coords.accuracy > 20) ultimoMovimiento = Date.now();
+};
+
+btnIniciar.addEventListener('click', function () { ultimoMovimiento = Date.now(); });
+
+setInterval(function () {
+  if (estado !== 'grabando') return;
+  var parado = Date.now() - ultimoMovimiento;
+  if (parado < SEGUNDOS_PARADO * 1000) return;
+  pausar();
+  // El rato parado no cuenta en el tiempo de la ruta
+  acumulado = Math.max(0, acumulado - parado);
+  actualizarPanel();
+  guardarMeta();
+  try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (e) {}
+  decir('Grabación en pausa porque te has parado');
+  avisar('Pausa automática: llevas parado ' + Math.round(parado / 60000) + ' min. Pulsa Reanudar para seguir.');
+}, 5000);
