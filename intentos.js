@@ -1582,3 +1582,50 @@ setInterval(function () {
   decir('Grabación en pausa porque te has parado');
   avisar('Pausa automática: llevas parado ' + Math.round(parado / 60000) + ' min. Pulsa Reanudar para seguir.');
 }, 5000);
+
+/* ===== VELOCIDAD ACTUAL ===== */
+var cartelVel = document.createElement('div');
+cartelVel.style.cssText = 'position:absolute;z-index:1000;top:216px;left:12px;padding:10px 14px;font-size:17px;font-weight:bold;border:2px solid #e91e8c;border-radius:14px;background:#26262d;color:#ff6fb5;box-shadow:0 2px 8px rgba(0,0,0,.5);display:none;';
+document.body.appendChild(cartelVel);
+
+var velSuave = null;
+var velUltima = null;
+
+function ocultarVel() {
+  cartelVel.style.display = 'none';
+  velSuave = null;
+  velUltima = null;
+}
+
+var nuevoPuntoSinVel = nuevoPunto;
+nuevoPunto = function (pos) {
+  nuevoPuntoSinVel(pos);
+  try {
+    if (estado !== 'grabando') { ocultarVel(); return; }
+    var c = pos.coords;
+    var v = (typeof c.speed === 'number' && !isNaN(c.speed)) ? c.speed : null;
+    if (v === null && velUltima) {
+      var s = (pos.timestamp - velUltima.t) / 1000;
+      if (s > 0) {
+        v = distanciaEntre(velUltima, { lat: c.latitude, lng: c.longitude }) / s;
+      }
+    }
+    velUltima = { lat: c.latitude, lng: c.longitude, t: pos.timestamp };
+    if (v === null) return;
+    velSuave = (velSuave === null) ? v : velSuave * 0.7 + v * 0.3;
+    var kmh = velSuave * 3.6;
+    var texto = kmh.toFixed(1) + ' km/h';
+    if (kmh >= 1) {
+      var ritmo = 60 / kmh;
+      var min = Math.floor(ritmo);
+      var seg = Math.round((ritmo - min) * 60);
+      if (seg === 60) { min++; seg = 0; }
+      texto += ' · ' + min + ':' + dosDigitos(seg) + ' min/km';
+    }
+    cartelVel.textContent = texto;
+    cartelVel.style.display = 'block';
+  } catch (e) {}
+};
+
+btnPausar.addEventListener('click', ocultarVel);
+btnTerminar.addEventListener('click', ocultarVel);
