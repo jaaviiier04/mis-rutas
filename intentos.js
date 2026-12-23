@@ -1629,3 +1629,44 @@ nuevoPunto = function (pos) {
 
 btnPausar.addEventListener('click', ocultarVel);
 btnTerminar.addEventListener('click', ocultarVel);
+
+/* ===== RESUMEN TOTAL EN LA LISTA ===== */
+var cajaResumen = document.createElement('div');
+cajaResumen.style.cssText = 'margin:12px 12px 0;padding:12px 14px;border:2px solid #e91e8c;border-radius:14px;background:#26262d;color:#f2f2f5;font-size:16px;line-height:1.5;';
+var barraFiltrosEl = document.getElementById('barraFiltros');
+barraFiltrosEl.parentNode.insertBefore(cajaResumen, barraFiltrosEl);
+
+function pintarResumen() {
+  var hechas = 0, pendientes = 0, metros = 0, ms = 0, sube = 0, intentos = 0;
+  todasLasRutas.forEach(function (r) {
+    if (r.estado === 'hecha') {
+      hechas++;
+      metros += r.distancia || 0;
+      ms += r.duracion || 0;
+      if (typeof desnivel === 'function') {
+        var d = desnivel(r);
+        if (d) sube += d.sube;
+      }
+    } else {
+      pendientes++;
+    }
+    (r.intentos || []).forEach(function (i) {
+      intentos++;
+      metros += i.distancia || 0;
+      ms += i.duracion || 0;
+    });
+  });
+  if (!todasLasRutas.length) { cajaResumen.style.display = 'none'; return; }
+  cajaResumen.style.display = 'block';
+  cajaResumen.textContent = '✅ ' + hechas + ' hechas · ⏳ ' + pendientes + ' pendientes' +
+    (intentos ? ' · 🏁 ' + intentos + ' intentos' : '') + 
+    '\n' + formatoDistancia(metros) + ' recorridos · ' + formatoTiempo(ms) +
+    (sube ? ' · ↗ ' + sube + ' m' : '');
+  cajaResumen.style.whiteSpace = 'pre-line';
+}
+
+var aplicarFiltrosOriginal = aplicarFiltros;
+aplicarFiltros = function () {
+  aplicarFiltrosOriginal();
+  pintarResumen();
+};
