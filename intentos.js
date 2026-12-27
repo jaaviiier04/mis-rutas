@@ -1670,3 +1670,149 @@ aplicarFiltros = function () {
   aplicarFiltrosOriginal();
   pintarResumen();
 };
+
+/* ===== ETIQUETAS ===== */ 
+var etiquetaFiltro = '';
+
+var etiquetaTitulo = document.createElement('label');
+etiquetaTitulo.textContent = 'Etiquetas';
+var cajaEtiquetas = document.createElement('div');
+cajaEtiquetas.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;';
+var filaNuevaEt = document.createElement('div');
+filaNuevaEt.style.cssText = 'display:flex;gap:10px;';
+var campoEt = document.createElement('input');
+campoEt.type = 'text';
+campoEt.maxLength = 20;
+campoEt.placeholder = 'Ej: monte, playa, con niños';
+campoEt.style.cssText = 'flex:1;min-width:0;box-sizing:border-box;padding:14px;font-size:17px;border:2px solid #e91e8c;border-radius:14px;background:#26262d;color:#f2f2f5;';
+var botonEt = document.createElement('button');
+botonEt.type = 'button';
+botonEt.className = 'boton gris';
+botonEt.style.cssText = 'flex:0 0 auto;margin-top:0;width:auto;padding:14px 18px;';
+botonEt.textContent = '+ Añadir';
+filaNuevaEt.appendChild(campoEt);
+filaNuevaEt.appendChild(botonEt);
+listaIntentos.parentNode.insertBefore(etiquetaTitulo, listaIntentos);
+listaIntentos.parentNode.insertBefore(cajaEtiquetas, listaIntentos);
+listaIntentos.parentNode.insertBefore(filaNuevaEt, listaIntentos);
+
+function guardarEtiquetas() {
+  if (!rutaActual) return;
+  var r = rutaActual;
+  operacion('rutas', 'readwrite', function (s) { return s.put(r); })
+    .catch(function () { detalleMsg.textContent = 'No he podido guardar las etiquetas.'; });
+}
+
+function pintarEtiquetas(r) {
+  cajaEtiquetas.innerHTML = '';
+  (r.etiquetas || []).forEach(function (e) {
+    var chip = document.createElement('span');
+    chip.style.cssText = 'display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:20px;background:#e91e8c;color:#fff;font-size:16px;';
+    chip.textContent = '#' + e;
+    var x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = '✕';
+    x.style.cssText = 'border:0;background:none;color:#fff;font-size:16px;padding:0;';
+    x.addEventListener('click', function () {
+      r.etiquetas.splice(r.etiquetas.indexOf(e), 1);
+      pintarEtiquetas(r);
+      guardarEtiquetas();
+    });
+    chip.appendChild(x);
+    cajaEtiquetas.appendChild(chip);
+  });
+}
+
+function anadirEtiqueta() {
+  if (!rutaActual) return;
+  var t = campoEt.value.trim().replace(/^#+/, '');
+  if (!t) return;
+  rutaActual.etiquetas = rutaActual.etiquetas || [];
+  var repetida = rutaActual.etiquetas.some(function (e) { return e.toLowerCase() === t.toLowerCase(); });
+  if (!repetida) rutaActual.etiquetas.push(t);
+  campoEt.value = '';
+  pintarEtiquetas(rutaActual);
+  guardarEtiquetas();
+}
+
+botonEt.addEventListener('click', anadirEtiqueta);
+campoEt.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') { e.preventDefault(); anadirEtiqueta(); }
+});
+
+var abrirDetalleConEtiquetas = abrirDetalle;
+abrirDetalle = function (r) {
+  abrirDetalleConEtiquetas(r);
+  campoEt.value = '';
+  pintarEtiquetas(r);
+};
+
+var resumenSinEtiquetas = resumenDeRuta;
+resumenDeRuta = function (r) {
+  var t = resumenSinEtiquetas(r);
+  if (r.etiquetas && r.etiquetas.length) {
+    t += ' · ' + r.etiquetas.map(function (e) { return '#' + e; }).join(' ');
+  }
+  return t;
+};
+
+/* Filtro por etiqueta en la lista */
+var selEt = document.createElement('select');
+selEt.style.cssText = 'box-sizing:border-box;width:100%;padding:14px;font-size:17px;border:2px solid #e91e8c;border-radius:14px;background:#26262d;color:#f2f2f5;margin-bottom:10px;';
+selectorOrden.parentNode.insertBefore(selEt, selectorOrden.nextSibling);
+
+function llenarEtiquetas() {
+  var vistas = {};
+  todasLasRutas.forEach(function (r) {
+    (r.etiquetas || []).forEach(function (e) { vistas[e.toLowerCase()] = e; });
+  });
+  var claves = Object.keys(vistas).sort();
+  if (etiquetaFiltro && !vistas[etiquetaFiltro]) etiquetaFiltro = '';
+  selEt.innerHTML = '';
+  var todas = document.createElement('option');
+  todas.value = '';
+  todas.textContent = 'Todas las etiquetas';
+  selEt.appendChild(todas);
+  claves.forEach(function (k) {
+    var o = document.createElement('option');
+    o.value = k;
+    o.textContent = '#' + vistas[k];
+    selEt.appendChild(o);
+  });
+  selEt.value = etiquetaFiltro;
+  selEt.style.display = claves.length ? 'block' : 'none';
+}
+
+var dibujarListaSinEtiqueta = dibujarLista;
+dibujarLista = function (rutas) {
+  if (etiquetaFiltro) {
+    rutas = rutas.filter(function (r) {
+      return (r.etiquetas || []).some(function (e) { return e.toLowerCase() === etiquetaFiltro; });
+    });
+    if (!rutas.length) { mostrarTexto('Ninguna ruta tiene esa etiqueta.'); return; }
+  }
+  dibujarListaSinEtiqueta(rutas);
+};
+
+var aplicarFiltrosSinEtiqueta = aplicarFiltros;
+aplicarFiltros = function () {
+  llenarEtiquetas();
+  aplicarFiltrosSinEtiqueta();
+};
+
+selEt.addEventListener('change', function () {
+  etiquetaFiltro = selEt.value;
+  aplicarFiltros();
+});
+
+/* Las etiquetas también se unen al cargar una copia de seguridad */
+if (typeof fusionarRuta === 'function') {
+  var fusionarSinEtiquetas = fusionarRuta;
+  fusionarRuta = function (local, copia) {
+    var cambio = fusionarSinEtiquetas(local, copia);
+    var antes = (local.etiquetas || []).length;
+    var unidas = unirListas(local.etiquetas, copia.etiquetas, function (x) { return x.toLowerCase(); });
+    if (unidas.length !== antes) { local.etiquetas = unidas; cambio = true; }
+    return cambio;
+  };
+}
