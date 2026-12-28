@@ -1816,3 +1816,41 @@ if (typeof fusionarRuta === 'function') {
     return cambio;
   };
 }
+
+/* ===== COMPARTIR UNA RUTA ===== */
+var botonCompartir = document.createElement('button');
+botonCompartir.type = 'button';
+botonCompartir.className = 'boton gris';
+botonCompartir.textContent = '📲 Compartir';
+btnBorrarRuta.parentNode.insertBefore(botonCompartir, btnBorrarRuta);
+
+botonCompartir.addEventListener('click', function () {
+  if (!rutaActual) return;
+  var r = rutaActual;
+  var nombre = nombreDeRuta(r);
+  var inicio = r.puntos[0];
+  var texto = nombre + '\n' + formatoDistancia(r.distancia) +
+    (r.duracion > 0 ? ' · ' + formatoTiempo(r.duracion) : '') +
+    '\nhttps://www.openstreetmap.org/?mlat=' + inicio.lat + '&mlon=' + inicio.lng + '#map=16/' + inicio.lat + '/' + inicio.lng;
+
+  if (!navigator.share) {
+    detalleMsg.textContent = 'Este navegador no puede compartir. Usa Exportar GPX.';
+    return;
+  }
+
+  var archivo = null;
+  try {
+    archivo = new File([crearGpx(r)], nombre.replace(/[^a-zA-Z0-9 _-]/g, '').trim().replace(/ +/g, '-') + '.gpx', { type: 'application/gpx+xml' });
+  } catch (e) {}
+
+  var datos = { title: nombre, text: texto };
+  if (archivo && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+    datos = { title: nombre, text: texto, files: [archivo] };
+  }
+
+  navigator.share(datos).catch(function (e) {
+    if (e && e.name === 'AbortError') return;
+    detalleMsg.textContent = 'No he podido compartir. Usa Exportar GPX.';
+  });
+});
+    
