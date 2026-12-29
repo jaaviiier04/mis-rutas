@@ -2010,7 +2010,7 @@ var ICONOS_POI = {
   Foto: '<path d="M4 8h3l2-3h6l2 3h3v11H4V8z"/><circle cx="12" cy="13" r="3.5"/>',
   Descanso: '<path d="M3 20L12 4l9 16H3z"/><path d="M10 20l2-5 2 5"/>',
   Otro: '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'
-];
+};
 var EMOJI_A_TIPO = { '💧': 'Fuente', '⛰': 'Mirador', '⚠': 'Peligro', '🅿': 'Aparcamiento', '🍴': 'Comida', '📷': 'Foto', '⛺': 'Descanso', '📌': 'Otro' };
 
 TIPOS_POI = ['Fuente', 'Mirador', 'Peligro', 'Aparcamiento', 'Comida', 'Foto', 'Descanso', 'Otro'];
