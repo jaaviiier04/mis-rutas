@@ -2501,3 +2501,62 @@ Object.keys(secciones).forEach(function (k) {
     b.style.borderRadius = '10px';
   });
 });
+
+/* ===== DIAGNÓSTICO DE RENDIMIENTO ===== */
+function medirFps(cb) {
+  var frames = 0, paso = 0, inicio = performance.now();
+  function f() {
+    frames++;
+    mapa.panBy([(paso++ % 40 < 20) ? 20 : -20, 0], { animate: false });
+    var t = performance.now() - inicio;
+    if (t < 3000) requestAnimationFrame(f);
+    else cb(Math.round(frames / (t / 1000)));
+  }
+  requestAnimationFrame(f);
+}
+
+var botonDiag = document.createElement('button');
+botonDiag.addEventListener('click', function () {
+  if (estado !== 'parado') { alert('Termina la grabación antes de medir.'); return; }
+  var t0 = performance.now();
+  operacionOriginal('rutas', 'readonly', function (s) { return s.getAll(); }).then(function (rutas) {
+    var msLista = Math.round(performance.now() - t0);
+    var fotos = 0, bytes = 0, pts = 0;
+    rutas.forEach(function (r) {
+      pts += (r.puntos || []).length;
+      (r.fotos || []).forEach(function (f) { fotos++; bytes += f.img.length; });
+    });
+    var nav = performance.getEntriesByType('navigation')[0];
+    var carga = nav ? Math.round(nav.loadEventEnd) : 0;
+    var estabaRapido = rapido;
+
+    alert('Midiendo el mapa durante 6 segundos. No toques la pantalla.');
+    medirFps(function (fpsA) {
+      rapido = !estabaRapido;
+      aplicarRapido();
+      setTimeout(function () {
+        medirFps(function (fpsB) {
+          rapido = estabaRapido;
+          aplicarRapido();
+          var conEfecto = estabaRapido ? fpsB : fpsA;
+          var sinEfecto = estabaRapido ? fpsA : fpsB;
+          alert(
+            'Rutas: ' + rutas.length + '\n' +
+            'Puntos GPS en total: ' + pts + '\n' +
+            'Fotos: ' + fotos + ' (' + (bytes / 1048576).toFixed(1) + ' MB)\n' +
+            'Leer todas las rutas: ' + msLista + ' ms\n' +
+            'Carga de la app: ' + carga + ' ms\n' +
+            'Fluidez del mapa con efecto oscuro: ' + conEfecto + ' fps\n' +
+            'Fluidez del mapa sin efecto oscuro: ' + sinEfecto + ' fps'
+          );
+        });
+      }, 500);
+    });
+  }).catch(function () { alert('No he podido medir.'); });
+});
+
+FILAS_HERR.push({
+  icono: iconoSvg('<path d="M3 17l5-6 4 4 8-10"/><path d="M3 21h18"/>'),
+  boton: botonDiag,
+  texto: function () { return 'Medir rendimiento'; }
+});
