@@ -2452,4 +2452,52 @@ FILAS_HERR.push({
   boton: botonRapido,
   texto: function () { return rapido ? 'Volver al mapa oscuro' : 'Mapa sin efecto oscuro (más rápido)'; }
 });
-  
+
+/* ===== AJUSTES: BARRA DEL PLANIFICADOR Y PANTALLAS DE RUTA COMPACTAS ===== */
+
+/* --- Barra del planificador: que no se salga --- */
+barraPlan.style.boxSizing = 'border-box';
+filaAcc.style.gap = '6px';
+Array.prototype.forEach.call(filaAcc.children, function (b, i) {
+  b.style.boxSizing = 'border-box';
+  b.style.minWidth = '0';
+  b.style.padding = '11px 10px';
+  b.style.fontSize = '14px';
+  b.style.flex = (i === 2) ? '1 1 0' : '0 0 auto';
+});
+
+/* --- Pantallas de ruta: tamaño y estilo compacto --- */
+var estiloDetalle = document.createElement('style');
+estiloDetalle.textContent =
+  '#contenidoDetalle{padding:12px !important;}' +
+  '#detalleDatos{font-size:14px !important;margin-bottom:8px !important;}' +
+  '#contenidoDetalle label{font-size:13px !important;color:#a9a9b5 !important;font-weight:500 !important;margin:14px 0 6px !important;}' +
+  '#inputNombre,#inputFecha,#contenidoDetalle textarea,#contenidoDetalle input[type=text]{padding:11px 12px !important;font-size:15px !important;border:1px solid #4a4a55 !important;border-radius:10px !important;}' +
+  '#contenidoDetalle textarea{min-height:90px !important;}' +
+  '.opcion{padding:9px 6px !important;font-size:14px !important;font-weight:500 !important;border:1px solid #4a4a55 !important;border-radius:10px !important;}' +
+  '.opcion.activa{border-color:#e91e8c !important;}' +
+  '.estrellas button{font-size:28px !important;padding:2px 0 !important;}' +
+  '.intento-fila{padding:10px 12px !important;font-size:14px !important;border:1px solid #4a4a55 !important;border-radius:10px !important;margin-bottom:8px !important;}' +
+  '.intento-fila button{padding:6px 10px !important;font-size:14px !important;}' +
+  '.intentos-titulo{font-size:15px !important;}' +
+  '.intentos-vacio{font-size:14px !important;}' +
+  '#contenidoDetalle span[style*="border-radius"]{padding:5px 10px !important;font-size:14px !important;}' +
+  '#listaRutas{padding:10px !important;}' +
+  '.ruta-tarjeta{padding:12px !important;border-width:1px !important;border-radius:12px !important;margin-bottom:10px !important;}' +
+  '.ruta-tarjeta .fecha{font-size:16px !important;}' +
+  '.ruta-tarjeta .datos,.ruta-tarjeta .subfecha{font-size:13px !important;}' +
+  '.ruta-tarjeta .resumen{font-size:13px !important;}';
+document.head.appendChild(estiloDetalle);
+
+Object.keys(secciones).forEach(function (k) {
+  Array.prototype.forEach.call(secciones[k].querySelectorAll('svg'), function (s) {
+    s.setAttribute('width', '18');
+    s.setAttribute('height', '18');
+  });
+  Array.prototype.forEach.call(secciones[k].querySelectorAll('button'), function (b) {
+    if (b.closest('#estrellas') || b.closest('.fila-opciones') || b.closest('.intento-fila')) return;
+    b.style.padding = '11px 12px';
+    b.style.fontSize = '15px';
+    b.style.borderRadius = '10px';
+  });
+});
