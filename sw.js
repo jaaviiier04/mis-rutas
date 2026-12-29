@@ -1,4 +1,4 @@
-var APP = 'mis-rutas-app-v1';
+var APP = 'mis-rutas-app-v2';
 var TILES = 'mis-rutas-tiles-v1';
 var MAX_TILES = 600;
 
@@ -48,7 +48,7 @@ self.addEventListener('fetch', function (e) {
           return fetch(req).then(function (resp) {
             if (resp && resp.status === 200) {
               c.put(req, resp.clone());
-              recortarTiles();
+              if (Math.random() < 0.05) recortarTiles();
             }
             return resp;
           });
@@ -58,8 +58,8 @@ self.addEventListener('fetch', function (e) {
     return;
   }
 
-  // Archivos de la app y Leaflet: primero internet, y si no hay, la copia guardada
-  if (url.origin === self.location.origin || url.hostname === 'unpkg.com') {
+  // La página principal: primero internet, para coger siempre la última versión
+  if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(function (resp) {
         if (resp && resp.status === 200) {
@@ -70,6 +70,23 @@ self.addEventListener('fetch', function (e) {
       }).catch(function () {
         return caches.match(req).then(function (guardado) {
           return guardado || caches.match('./');
+        });
+      })
+    );
+    return;
+  }
+
+  // Resto de archivos (cada versión tiene su ?v=): primero la copia guardada
+  if (url.origin === self.location.origin || url.hostname === 'unpkg.com') {
+    e.respondWith(
+      caches.match(req).then(function (guardado) {
+        if (guardado) return guardado;
+        return fetch(req).then(function (resp) {
+          if (resp && resp.status === 200) {
+            var copia = resp.clone();
+            caches.open(APP).then(function (c) { c.put(req, copia); });
+          }
+          return resp;
         });
       })
     );
