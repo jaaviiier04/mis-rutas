@@ -1942,3 +1942,27 @@ limpiarBotones();
 new MutationObserver(limpiarBotones).observe(document.body, {
   childList: true, subtree: true, characterData: true
 });
+
+/* ===== TEXTOS SIN EMOJIS ===== */
+function limpiarTexto(t) {
+  return t
+    .replace(/\u{1F3C6}\uFE0F?\s*/gu, 'Mejor · ')
+    .replace(/\u{1F3C1}\uFE0F?\s*(\d+)\s*·\s*mejor/gu, '$1 intentos · mejor')
+    .replace(/[\u2705\u23F3\u{1F3C1}]\uFE0F?\s*/gu, '');
+}
+
+function limpiarTextosEn(raiz) {
+  var rec = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null);
+  var nodo;
+  while ((nodo = rec.nextNode())) {
+    if (nodo.parentNode && nodo.parentNode.closest && nodo.parentNode.closest('button')) continue;
+    var nuevo = limpiarTexto(nodo.nodeValue);
+    if (nuevo !== nodo.nodeValue) nodo.nodeValue = nuevo;
+  }
+}
+
+[pantallaRutas, pantallaDetalle].forEach(function (p) {
+  limpiarTextosEn(p);
+  new MutationObserver(function () { limpiarTextosEn(p); })
+    .observe(p, { childList: true, subtree: true, characterData: true });
+});
