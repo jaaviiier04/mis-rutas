@@ -2166,6 +2166,189 @@ pintarPanelAudio = function () {
   panelAudio.appendChild(lista);
 };
 
+/* ===== LOTE: PANTALLAS DE RUTAS ORGANIZADAS ===== */
+var ICONO_EDITAR = iconoSvg('<path d="M4 20h4L19 9l-4-4L4 16v4z"/>');
+var ICONO_COMPARTIR = iconoSvg('<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 11l7.6-4M8.2 13l7.6 4"/>');
+var ICONO_MAPA = iconoSvg('<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>');
+var ICONO_META = iconoSvg('<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>');
+var ICONO_SUBIR = iconoSvg('<path d="M12 20V9M7 13l5-5 5 5M5 4h14"/>');
+var ICONO_FILTRO = iconoSvg('<path d="M3 5h18l-7 8v6l-4-2v-4L3 5z"/>');
+var ICONO_HERR = iconoSvg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>');
+var ICONO_MAS = iconoSvg('<path d="M12 5v14M5 12h14"/>');
 
-    
+function filaAccion(boton, icono, texto, peligro) {
+  boton.className =  '';
+  boton.type = 'button';
+  boton.innerHTML = icono + '<span>' + texto + '</span>';
+  boton.style.cssText = 'display:flex;align-items:center;gap:14px;width:100%;margin:0 0 8px;padding:14px;font-size:16px;text-align:left;border:1px solid ' +
+    (peligro ? '#b3261e' : '#4a4a55') + ';border-radius:12px;background:#26262d;color:' +
+    (peligro ? '#ff8a80' : '#f2f2f5') + ';';
+}
+
+/* ----- Detalle de la ruta con pestañas ----- */
+var contDet = document.getElementById('contenidoDetalle');
+var etiq = {};
+Array.prototype.slice.call(contDet.querySelectorAll(':scope > label')).forEach(function (l) {
+  etiq[l.textContent] = l;
+});
+
+var secciones = {};
+var botonesPest = {};
+var PESTANAS = [['resumen', 'Resumen'], ['datos', 'Datos'], ['notas', 'Notas y fotos'], ['puntos', 'Puntos'], ['intentos', 'Intentos'], ['mas', 'Más']];
+var barraPest = document.createElement('div');
+barraPest.style.cssText = 'display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;padding-bottom:4px;';
+
+function mostrarPestana(k) {
+  Object.keys(secciones).forEach(function (n) {
+    var on = n === k;
+    secciones[n].style.display = on ? 'block' : 'none';
+    botonesPest[n].style.background = on ? '#e91e8c' : 'none';
+    botonesPest[n].style.color = on ? '#fff' : '#f2f2f5';
+    botonesPest[n].style.borderColor = on ? '#e91e8c' : '#4a4a55';
+  });
+  pantallaDetalle.scrollTop = 0;
+}
+
+PESTANAS.forEach(function (p) {
+  var s = document.createElement('div');
+  s.style.display = 'none';
+  secciones[p[0]] = s;
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = p[1];
+  b.style.cssText = 'flex:0 0 auto;padding:10px 14px;font-size:15px;border:1px solid #4a4a55;border-radius:20px;background:none;color:#f2f2f5;white-space:nowrap;';
+  b.addEventListener('click', function () { mostrarPestana(p[0]); });
+  botonesPest[p[0]] = b;
+  barraPest.appendChild(b);
+});
+
+function mover(sec, nodo) { if (nodo) secciones[sec].appendChild(nodo); }
+
+var lineaResumen = document.createElement('div');
+lineaResumen.style.cssText = 'margin-top:8px;font-size:15px;color:#ff6fb5;';
+
+filaAccion(btnVerMapa, ICONO_MAPA, 'Ver en el mapa');
+filaAccion(btnHacerRuta, ICONO_META, 'Hacer esta ruta');
+btnVerMapa.style.marginTop = '16px';
+filaAccion(botonFoto, iconoSvg(ICONOS_POI.Foto), 'Añadir fotos');
+filaAccion(botonPoi, iconoSvg(ICONOS_POI.Otro), 'Añadir punto de interés');
+filaAccion(botonEditar, ICONO_EDITAR, 'Editar recorrido');
+filaAccion(botonCompartir, ICONO_COMPARTIR, 'Compartir');
+if (typeof botonGpxExp !== 'undefined') filaAccion(botonGpxExp, ICONO_ZONA, 'Exportar GPX');
+filaAccion(btnBorrarRuta, ICONO_BORRAR, 'Eliminar ruta', true);
+btnBorrarRuta.style.marginTop = '16px';
+
+mover('resumen', detalleDatos);
+mover('resumen', lineaResumen);
+mover('resumen', perfil);
+mover('resumen', btnVerMapa);
+mover('resumen', btnHacerRuta);
+
+mover('datos', etiq['Nombre de la ruta']);
+mover('datos', inputNombre);
+mover('datos', etiq['Fecha']);
+mover('datos', inputFecha);
+mover('datos', etiq['Estado']);
+mover('datos', opcionesEstado);
+mover('datos', etiq['Valoración']);
+mover('datos', contenedorEstrellas);
+mover('datos', etiq['Dificultad']);
+mover('datos', opcionesDificultad);
+mover('datos', etiquetaTitulo);
+mover('datos', cajaEtiquetas);
+mover('datos', filaNuevaEt);
+mover('datos', btnGuardarRuta);
+btnGuardarRuta.style.marginTop = '18px';
+
+mover('notas', etiquetaNotas);
+mover('notas', campoNotas);
+mover('notas', etiquetaFotos);
+mover('notas', botonFoto);
+mover('notas', archivoFoto);
+mover('notas', galeria);
+
+mover('puntos', etiquetaPoi);
+mover('puntos', botonPoi);
+mover('puntos', poiLista);
+
+mover('intentos', listaIntentos);
+
+mover('mas', botonEditar);
+mover('mas', botonCompartir);
+if (typeof botonGpxExp !== 'undefined') mover('mas', botonGpxExp);
+mover('mas', btnBorrarRuta);
+
+detalleMsg.style.margin = '0 0 10px';
+contDet.insertBefore(barraPest, contDet.firstChild);
+contDet.insertBefore(detalleMsg, barraPest.nextSibling);
+PESTANAS.forEach(function (p) {contDet.appendChild(secciones[p[0]]); });
+mostrarPestana('resumen');
+
+var abrirDetalleSinPestanas = abrirDetalle;
+abrirDetalle = function (r) {
+  mostrarPestana('resumen');
+  abrirDetalleSinPestanas(r);
+  tituloDetalle.textContent = nombreDeRuta(r);
+  lineaResumen.textContent = resumenDeRuta(r);
+};
+
+/* ----- Lista de rutas con secciones plegables ----- */
+function acordeon(titulo, icono) {
+  var cab = document.createElement('button');
+  cab.type = 'button';
+  cab.style.cssText = 'display:flex;align-items:center;gap:12px;width:100%;margin:0 0 8px;padding:14px;font-size:16px;text-align:left;border:1px solid #4a4a55;border-radius:12px;background:#26262d;color:#f2f2f5;';
+  var cuerpo = document.createElement('div');
+  cuerpo.style.cssText = 'display:none;margin-bottom:10px;';
+  function pintar() {
+    var abierto = cuerpo.style.display === 'block';
+    cab.innerHTML = icono + '<span style="flex:1">' + titulo + '</span>' +
+      iconoSvg(abierto ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M6 9l6 6 6-6"/>');
+  }
+  cab.addEventListener('click', function () {
+    cuerpo.style.display = cuerpo.style.display === 'block' ? 'none' : 'block';
+    pintar();
+  });
+  pintar();
+  return { cabecera: cab, cuerpo: cuerpo };
+}
+
+var cabRutas = document.getElementById('cabeceraRutas');
+btnPlanificar.className = '';
+btnPlanificar.innerHTML = ICONO_MAS + '<span>Planificar</span>';
+btnPlanificar.style.cssText = 'margin-left:auto;display:inline-flex;align-items:center;gap:6px;padding:10px 12px;font-size:15px;font-weight:600;border:0;border-radius:10px;background:#e91e8c;color:#fff;';
+cabRutas.appendChild(btnPlanificar);
+cabRutas.querySelector('h1').style.fontSize = '18px';
+[btnVolver, btnCerrarDetalle].forEach(function (b) {
+  b.style.padding = '10px 12px';
+  b.style.fontSize = '15px';
+});
+
+var acFiltros = acordeon('Filtros y orden', ICONO_FILTRO);
+[filtroEstado, selectorOrden, selEt].forEach(function (x) {acFiltros.cuerpo.appendChild(x); });
+
+var acHerr = acordeon('Copia de seguridad y herramientas', ICONO_HERR);
+cajaResumen.style.margin = '0 0 10px';
+acHerr.cuerpo.appendChild(cajaResumen);
+filaAccion(btnExportar, ICONO_ZONA, 'Guardar copia de seguridad');
+filaAccion(btnImportar, ICONO_SUBIR, 'Cargar copia de seguridad');
+acHerr.cuerpo.appendChild(btnExportar);
+acHerr.cuerpo.appendChild(btnImportar);
+if(typeof botonGpxImp !== 'undefined') {
+  filaAccion(botonGpxImp, ICONO_SUBIR, 'Importar GPX');
+  acHerr.cuerpo.appendChild(botonGpxImp);
+}
+filaAccion(btnCrearPrueba, ICONO_MAS, 'Crear rutas de prueba');
+filaAccion(btnBorrarPrueba, ICONO_BORRAR, 'Borrar rutas de prueba');
+acHerr.cuerpo.appendChild(btnCrearPrueba);
+acHerr.cuerpo.appendChild(btnBorrarPrueba);
+msgCopia.style.cssText = 'font-size:15px;color:#ff6fb5;margin:4px 0 6px;';
+acHerr.cuerpo.appendChild(msgCopia);
+
+var barraF = document.getElementById('barraFiltros');
+barraF.appendChild(acFiltros.cabecera);
+barraF.appendChild(acFiltros.cuerpo);
+barraF.appendChild(acHerr.cabecera);
+barraF.appendChild(acHerr.cuerpo);
+
+
   
