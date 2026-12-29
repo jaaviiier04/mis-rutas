@@ -1923,3 +1923,22 @@ document.addEventListener('click', function (e) {
   if (panelHerr.contains(e.target) || botonMenu.contains(e.target)) return;
   cerrarMenuHerr();
 });
+
+/* ===== BOTONES SIN EMOJIS ===== */
+var RE_EMOJI = /^[\p{Extended_Pictographic}\uFE0F\u200D\u2715]+\s*/u;
+
+function limpiarBotones() {
+  document.querySelectorAll('button').forEach(function (b) {
+    if (b.closest('#estrellas')) return;
+    var n = b.firstChild;
+    if (!n || n.nodeType !== 3) return;
+    var limpio = n.nodeValue.replace(RE_EMOJI, '');
+    if (limpio && limpio !== n.nodeValue) n.nodeValue = limpio;
+  });
+}
+
+btnRutas.querySelector('strong').innerHTML = ICONO_MENU;
+limpiarBotones();
+new MutationObserver(limpiarBotones).observe(document.body, {
+  childList: true, subtree: true, characterData: true
+});
