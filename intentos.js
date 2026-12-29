@@ -2350,5 +2350,106 @@ barraF.appendChild(acFiltros.cuerpo);
 barraF.appendChild(acHerr.cabecera);
 barraF.appendChild(acHerr.cuerpo);
 
+/* ===== PLANIFICADOR SIMPLIFICADO + MODO RÁPIDO ===== */
+var ICONO_DESHACER = iconoSvg('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>');
+var ICONO_OK = iconoSvg('<path d="M5 12l5 5 9-10"/>');
+var ICONO_RUTA = iconoSvg('<circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/>');
 
+document.getElementById('planBotones').style.display = 'none';
+barraPlan.style.padding = '10px';
+planInfo.style.cssText = 'margin:0;font-size:17px;font-weight:600;text-align:left;color:#ff6fb5;';
+var planAyuda = document.createElement('div');
+planAyuda.style.cssText = 'margin:2px 0 8px;font-size:13px;color:#a9a9b5;';
+barraPlan.appendChild(planAyuda);
+
+planActualizar = function () {
+  planLinea.setLatLngs(planPuntos.map(function (p) { return [p.lat, p.lng]; }));
+  planInfo.textContent = 'Distancia: ' + formatoDistancia(planDistancia());
+};
+
+var MODOS = [
+  { clave: 'puntos', icono: iconoSvg(ICONOS_POI.Otro), texto: 'Puntos', ayuda: 'Toca el mapa para añadir puntos. Arrastra un punto para moverlo.' },
+  { clave: 'mano', icono: ICONO_EDITAR, texto: 'A mano', ayuda: 'Apoya el dedo y sigue el camino. El mapa no se mueve.' },
+  { clave: 'auto', icono: ICONO_RUTA, texto: 'Automático', ayuda: 'Toca puntos de control y calculo el camino a pie entre ellos.' }
+];
+
+var filaModos = document.createElement('div');
+filaModos.style.cssText = 'display:flex;gap:8px;margin-bottom:8px;';
+MODOS.forEach(function (m) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.innerHTML = m.icono + '<span>' + m.texto + '</span>';
+  b.style.cssText = 'flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;font-size:13px;border-radius:10px;';
+  b.addEventListener('click', function () { elegirModo(m.clave); });
+  m.boton = b;
+  filaModos.appendChild(b);
+});
+
+function pintarModos() {
+  var k = modoMano ? 'mano' : (modoAuto ? 'auto' : 'puntos');
+  MODOS.forEach(function (m) {
+    var on = m.clave === k;
+    m.boton.style.border = '1px solid ' + (on ? '#e91e8c' : '#4a4a55');
+    m.boton.style.background = on ? '#e91e8c' : 'none';
+    m.boton.style.color = on ? '#fff' : '#f2f2f5';
+    if (on) planAyuda.textContent = m.ayuda;
+  });
+}
+
+function elegirModo(k) {
+  if (k === 'puntos') {
+    if (modoMano) activarMano(false);
+    if (modoAuto) activarAuto(false);
+  }
+  if (k === 'mano' && !modoMano) activarMano(true);
+  if (k === 'auto' && !modoAuto) activarAuto(true);
+  pintarModos();
+}
+
+function botonBarra(icono, texto, clic, tipo) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.innerHTML = icono + (texto ? '<span>' + texto + '</span>' : '');
+  var color = tipo === 'primario' ? '#fff' : (tipo === 'peligro' ? '#ff8a80' : '#f2f2f5');
+  var borde = tipo === 'primario' ? '#e91e8c' : (tipo === 'peligro' ? '#b3261e' : '#4a4a55');
+  b.style.cssText = 'display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 14px;font-size:15px;font-weight:600;border-radius:10px;border:1px solid ' + borde +
+    ';background:' + (tipo === 'primario' ? '#e91e8c' : 'none') + ';color:' + color + ';' + (tipo === 'primario' ? 'flex:1;' : '');
+  b.addEventListener('click', clic);
+  return b;
+}
+
+var filaAcc = document.createElement('div');
+filaAcc.style.cssText = 'display:flex;gap:8px;';
+filaAcc.appendChild(botonBarra(ICONO_DESHACER, 'Deshacer', function () { btnPlanTrazo.click(); }));
+filaAcc.appendChild(botonBarra(ICONO_BORRAR, '', function () { btnPlanVaciar.click(); }));
+filaAcc.appendChild(botonBarra(ICONO_OK, 'Guardar', function () { btnPlanGuardar.click(); }, 'primario'));
+filaAcc.appendChild(botonBarra(ICONO_CERRAR, '', function () { btnPlanCancelar.click(); }, 'peligro'));
+
+barraPlan.appendChild(filaModos);
+barraPlan.appendChild(filaAcc);
+pintarModos();
+btnPlanificar.addEventListener('click', function () { setTimeout(pintarModos, 50); });
+
+/* --- Mapa sin efecto oscuro, para saber si el filtro es lo que va lento --- */
+var rapido = false;
+try { rapido = localStorage.getItem('rapido') === 'si'; } catch (e) {}
+var estiloRapido = document.createElement('style');
+document.head.appendChild(estiloRapido);
+function aplicarRapido() {
+  estiloRapido.textContent = rapido
+    ? '.leaflet-tile-pane,#mapa.topo .leaflet-tile-pane{filter:none !important;}.leaflet-fade-anim .leaflet-tile{transition:none !important;}'
+    : '';
+}
+aplicarRapido();
+var botonRapido = document.createElement('button');
+botonRapido.addEventListener('click', function () {
+  rapido = !rapido;
+  try { localStorage.setItem('rapido', rapido ? 'si' : 'no'); } catch (e) {}
+  aplicarRapido();
+});
+FILAS_HERR.push({
+  icono: iconoSvg('<path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z"/>'),
+  boton: botonRapido,
+  texto: function () { return rapido ? 'Volver al mapa oscuro' : 'Mapa sin efecto oscuro (más rápido)'; }
+});
   
