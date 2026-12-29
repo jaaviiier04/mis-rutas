@@ -2560,3 +2560,8 @@ FILAS_HERR.push({
   boton: botonDiag,
   texto: function () { return 'Medir rendimiento'; }
 });
+
+/* ===== TOQUES: LOS ICONOS NO CAPTAN EL TOQUE ===== */
+var estiloToques = document.createElement('style');
+estiloToques.textContent = 'button svg{pointer-events:none;}';
+document.head.appendChild(estiloToques);
