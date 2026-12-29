@@ -1966,3 +1966,206 @@ function limpiarTextosEn(raiz) {
   new MutationObserver(function () { limpiarTextosEn(p); })
     .observe(p, { childList: true, subtree: true, characterData: true });
 });
+
+/* ===== LOTE: ESTILO COMPACTO, MENÚ CON RUTAS, ICONOS DE PUNTOS Y AUDIOS ===== */
+
+/* --- Botones y recuadros más pequeños --- */
+var estiloCompacto = document.createElement('style');
+estiloCompacto.textContent = 
+  'svg{flex-shrink:0;}' +
+  '.boton{padding:12px 8px;font-size:16px;font-weight:600;border-radius:12px;}' +
+  '#controles{gap:10px;bottom:16px;}' +
+  '#panel{top:10px;right:70px;gap:10px;}' +
+  '.dato{padding:6px 10px;border-width:1px;border-radius:12px;}' +
+  '.dato span{font-size:11px;}' +
+  '.dato strong{font-size:20px;}' +
+  '#mensaje{top:68px;padding:10px;font-size:15px;}' +
+  '#btnQuitarVista{bottom:76px !important;padding:10px !important;font-size:15px !important;}' +
+  '#planBotones .boton{padding:10px 4px;font-size:14px;}' +
+  '#contenidoDetalle .boton,#fin .boton,#recuperar .boton{margin-top:8px;}' +
+  '.opcion{padding:10px 6px;font-size:15px;}';
+document.head.appendChild(estiloCompacto);
+
+botonPoiGrab.style.bottom = '126px';
+botonPoiGrab.style.padding = '10px';
+botonPoiGrab.style.fontSize = '15px';
+
+/* --- Rutas dentro del menú único --- */
+btnRutas.style.display = 'none';
+var ICONO_LISTA = iconoSvg('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>');
+FILAS_HERR.unshift({ icono: ICONO_LISTA, boton: btnRutas, texto: function () { return 'Mis rutas'; } });
+
+botonMenu.style.top = '10px';
+botonMenu.style.width = '50px';
+botonMenu.style.height = '50px';
+panelHerr.style.top = '68px';
+
+/* --- Iconos de línea en los puntos de interés --- */
+var ICONOS_POI = {
+  Fuente: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  Mirador: '<path d="M3 19l6-10 4 6 3-4 5 8H3z"/>',
+  Peligro: '<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v5M12 18v.5"/>',
+  Aparcamiento: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M10 16V8h3a2.5 2.5 0 0 1 0 5h-3"/>',
+  Comida: '<path d="M6 3v7a2 2 0 0 0 4 0V3M8 12v9M17 3c-2 2-2.5 5-2.5 8H17v10"/>',
+  Foto: '<path d="M4 8h3l2-3h6l2 3h3v11H4V8z"/><circle cx="12" cy="13" r="3.5"/>',
+  Descanso: '<path d="M3 20L12 4l9 16H3z"/><path d="M10 20l2-5 2 5"/>',
+  Otro: '<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>'
+];
+var EMOJI_A_TIPO = { '💧': 'Fuente', '⛰': 'Mirador', '⚠': 'Peligro', '🅿': 'Aparcamiento', '🍴': 'Comida', '📷': 'Foto', '⛺': 'Descanso', '📌': 'Otro' };
+
+TIPOS_POI = ['Fuente', 'Mirador', 'Peligro', 'Aparcamiento', 'Comida', 'Foto', 'Descanso', 'Otro'];
+
+function tipoDePoi(p) {
+  var i = String(p.icono || '').replace(/\uFE0F/g, '');
+  if (ICONOS_POI[i]) return i;
+  return EMOJI_A_TIPO[i] || 'Otro';
+}
+
+function nombrePoi(p) {
+  return (p.nombre && p.nombre !== 'Punto') ? p.nombre : tipoDePoi(p);
+}
+
+function iconoPoi(clave, tam) {
+  return '<svg width="' + tam + '" height="' + tam + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICONOS_POI[clave] + '</svg>';
+}
+
+function marcaPoi(p) {
+  return L.marker([p.lat, p.lng], {
+    icon: L.divIcon({
+      className: '',
+      html: '<div style="width:32px;height:32px;border-radius:50%;background:#e91e8c;border:2px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6)">' + iconoPoi(tipoDePoi(p), 18) + '</div>',
+      iconSize: [32, 32],
+      iconAnchor: [16, 16]
+    })
+  });
+}
+
+dibujarPois = function (r) {
+  poiCapa.clearLayers();
+  (r.pois || []).forEach(function (p) {
+    var marca = marcaPoi(p).addTo(poiCapa);
+    var cont = document.createElement('div');
+    var t = document.createElement('strong');
+    t.textContent = nombrePoi(p);
+    cont.appendChild(t);
+    if (p.nota) {
+      var n = document.createElement('div');
+      n.textContent = p.nota;
+      cont.appendChild(n);
+    }
+    marca.bindPopup(cont);
+  });
+};
+
+dibujarPoisGrab = function () {
+  poiGrabCapa.clearLayers();
+  poiGrabando.forEach(function (p) { marcaPoi(p).addTo(poiGrabCapa); });
+};
+
+pintarPois = function (r) {
+  poiLista.innerHTML = '';
+  (r.pois || []).forEach(function (p) {
+    var fila = document.createElement('div');
+    fila.className = 'intento-fila';
+    var texto = document.createElement('span');
+    texto.style.cssText = 'display:flex;align-items:center;gap:10px;min-width:0;';
+    texto.innerHTML = iconoPoi(tipoDePoi(p), 20);
+    var t = document.createElement('span');
+    t.textContent = nombrePoi(p) + (p.nota ? ' · ' + p.nota : '');
+    texto.appendChild(t);
+    var borrar = document.createElement('button');
+    borrar.type = 'button';
+    borrar.textContent = '✕';
+    borrar.addEventListener('click', function () {
+      if (!confirm('¿Borrar este punto?')) return;
+      r.pois.splice(r.pois.indexOf(p), 1);
+      operacion('rutas', 'readwrite', function (s) { return s.put(r); })
+        .then(function () { pintarPois(r); });
+    });
+    fila.appendChild(texto);
+    fila.appendChild(borrar);
+    poiLista.appendChild(fila);
+  });
+};
+
+/* --- Pantalla de audios con el nuevo estilo --- */
+var ICONO_ATRAS = iconoSvg('<path d="M15 5l-7 7 7 7"/>');
+var ICONO_PLAY = iconoSvg('<path d="M7 4l13 8-13 8V4z"/>');
+var ICONO_BORRAR = iconoSvg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>');
+
+function botonLinea(icono, texto, peligro) {
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.innerHTML = icono + '<span>' + texto + '</span>';
+  b.style.cssText = 'display:inline-flex;align-items:center;gap:8px;padding:10px 14px;font-size:15px;border:1px solid ' +
+    (peligro ? '#b3261e' : '#4a4a55') + ';border-radius:10px;background:none;color:' +
+    (peligro ? '#ff8a80' : '#f2f2f5') + ';';
+  return b;
+}
+
+panelAudio.style.padding = '0';
+
+pintarPanelAudio = function () {
+  panelAudio.innerHTML = '';
+
+  var cab = document.createElement('div');
+  cab.style.cssText = 'position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:12px;background:#1a1a1f;border-bottom:1px solid #e91e8c;';
+  var volver = botonLinea(ICONO_ATRAS, 'Mapa', false);
+  volver.onclick = function () { panelAudio.style.display = 'none'; };
+  var h = document.createElement('div');
+  h.textContent = 'Audios de la guía';
+  h.style.cssText = 'font-size:18px;font-weight:600;color:#ff6fb5;';
+  cab.appendChild(volver);
+  cab.appendChild(h);
+  panelAudio.appendChild(cab);
+
+  var intro = document.createElement('div');
+  intro.textContent = 'Graba tu voz para cada aviso. Si no hay grabación, la guía usa la voz del móvil.';
+  intro.style.cssText = 'padding:14px 14px 4px;font-size:14px;color:#a9a9b5;';
+  panelAudio.appendChild(intro);
+
+  var lista = document.createElement('div');
+  lista.style.padding = '10px 12px';
+  FRASES.forEach(function (f) {
+    var tarjeta = document.createElement('div');
+    tarjeta.style.cssText = 'background:#26262d;border:1px solid #4a4a55;border-radius:12px;padding:12px 14px;margin-bottom:10px;';
+
+    var fila1 = document.createElement('div');
+    fila1.style.cssText = 'display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;';
+    var nombre = document.createElement('span');
+    nombre.textContent = f[1];
+    nombre.style.cssText = 'font-size:16px;';
+    var etiqueta = document.createElement('span');
+    etiqueta.textContent = audios[f[0]] ? 'Grabado' : 'Sin grabar';
+    etiqueta.style.cssText = 'font-size:13px;color:' + (audios[f[0]] ? '#ff6fb5' : '#a9a9b5') + ';';
+    fila1.appendChild(nombre);
+    fila1.appendChild(etiqueta);
+
+    var fila2 = document.createElement('div');
+    fila2.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+    var g = botonLinea(ICONO_MIC, audios[f[0]] ? 'Regrabar' : 'Grabar', false);
+    g.onclick = function () { grabarAudio(f[0], g); };
+    fila2.appendChild(g);
+    if (audios[f[0]]) {
+      var e = botonLinea(ICONO_PLAY, 'Escuchar', false);
+      e.onclick = function () { sonar(audios[f[0]]); };
+      var b = botonLinea(ICONO_BORRAR, 'Borrar', true);
+      b.onclick = function () {
+        delete audios[f[0]];
+        operacionOriginal('meta', 'readwrite', function (s) { return s.delete('audio_' + f[0]); })
+          .then(pintarPanelAudio);
+      };
+      fila2.appendChild(e);
+      fila2.appendChild(b);
+    }
+
+    tarjeta.appendChild(fila1);
+    tarjeta.appendChild(fila2);
+    lista.appendChild(tarjeta);
+  });
+  panelAudio.appendChild(lista);
+};
+
+
+    
+  
