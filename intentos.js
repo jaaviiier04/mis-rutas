@@ -1939,9 +1939,14 @@ function limpiarBotones() {
 
 btnRutas.querySelector('strong').innerHTML = ICONO_MENU;
 limpiarBotones();
-new MutationObserver(limpiarBotones).observe(document.body, {
-  childList: true, subtree: true, characterData: true
-});
+var temporizadorLimpieza = null;
+new MutationObserver(function () {
+  if (temporizadorLimpieza) return;
+  temporizadorLimpieza = setTimeout(function () {
+    temporizadorLimpieza = null;
+    limpiarBotones();
+  }, 500);
+}).observe(document.body, { childList: true, subtree: true });
 
 /* ===== TEXTOS SIN EMOJIS ===== */
 function limpiarTexto(t) {
