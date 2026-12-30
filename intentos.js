@@ -2604,3 +2604,55 @@ nuevoPunto = function (pos) {
 };
 btnPausar.addEventListener('click', function () { cartelGuia.style.display = 'none'; });
 btnTerminar.addEventListener('click', function () { cartelGuia.style.display = 'none'; });
+
+/* ===== PROBAR LA GUÍA EN CASA ===== */
+var simulando = false;
+var simInterrumpida = false;
+var botonSim = document.createElement('button');
+
+btnIniciar.addEventListener('click', function () { simInterrumpida = true; });
+
+botonSim.addEventListener('click', function () {
+  if (simulando) { simulando = false; return; }
+  if (!lineaVista) { avisar('Primero abre una ruta y pulsa Hacer esta ruta.'); return; }
+  if (estado !== 'parado') { avisar('Termina la grabación antes de probar.'); return; }
+
+  var pts = lineaVista.getLatLngs();
+  var camino = [];
+  for (var i = 1; i < pts.length; i++) {
+    var d = distanciaEntre(pts[i - 1], pts[i]);
+    var pasos = Math.max(1, Math.round(d / 10));
+    for (var k = 0; k < pasos; k++) {
+      camino.push({
+        latitude: pts[i - 1].lat + (pts[i].lat - pts[i - 1].lat) * k / pasos,
+        longitude: pts[i - 1].lng + (pts[i].lng - pts[i - 1].lng) * k / pasos,
+        accuracy: 5
+      });
+    }
+  }
+
+  guiaRuta = null;
+  simInterrumpida = false;
+  simulando = true;
+  estado = 'grabando';
+  decir('Simulación de la guía');
+
+  var n = 0;
+  var reloj = setInterval(function () {
+    ultimoMovimiento = Date.now();
+    if (!simulando || n >= camino.length) {
+      clearInterval(reloj);
+      simulando = false;
+      if (!simInterrumpida) estado = 'parado';
+      avisar('Simulación terminada. Giros detectados: ' + guiaGiros.length);
+      return;
+    }
+    try { guiar(camino[n++]); } catch (e) { avisar('Error en la guía: ' + e.message); }
+  }, 500);
+});
+
+FILAS_HERR.push({
+  icono: iconoSvg('<path d="M7 4l13 8-13 8V4z"/>'),
+  boton: botonSim,
+  texto: function () { return simulando ? 'Parar simulación' : 'Probar guía en casa'; }
+});
