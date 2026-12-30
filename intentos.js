@@ -2570,3 +2570,37 @@ FILAS_HERR.push({
 var estiloToques = document.createElement('style');
 estiloToques.textContent = 'button svg{pointer-events:none;}';
 document.head.appendChild(estiloToques);
+
+/* ===== LIMPIAR LA LÍNEA ROSA AL GUARDAR + DIAGNÓSTICO DE LA GUÍA ===== */
+function limpiarTrasGuardar() {
+  setTimeout(function () {
+    if (estado !== 'parado') return;
+    linea.setLatLngs([]);
+    if (yo) { mapa.removeLayer(yo); yo = null; }
+    ubicarme(true);
+  }, 400);
+}
+btnGuardar.addEventListener('click', limpiarTrasGuardar);
+btnGuardarIntento.addEventListener('click', limpiarTrasGuardar);
+
+var cartelGuia = document.createElement('div');
+cartelGuia.style.cssText = 'position:absolute;z-index:1000;top:272px;left:12px;padding:8px 12px;font-size:14px;border:1px solid #4a4a55;border-radius:10px;background:#26262d;color:#a9a9b5;display:none;';
+document.body.appendChild(cartelGuia);
+
+var nuevoPuntoConDiag = nuevoPunto;
+nuevoPunto = function (pos) {
+  nuevoPuntoConDiag(pos);
+  try {
+    if (estado !== 'grabando') { cartelGuia.style.display = 'none'; return; }
+    var t;
+    if (!lineaVista) t = 'Guía: no hay ruta amarilla en el mapa';
+    else if (!guiaOn) t = 'Guía: voz silenciada';
+    else if (pos.coords.accuracy > 30) t = 'Guía: señal débil (±' + Math.round(pos.coords.accuracy) + ' m)';
+    else if (guiaRuta !== lineaVista) t = 'Guía: preparando';
+    else t = 'Guía activa · ' + guiaGiros.length + ' giros en la ruta';
+    cartelGuia.textContent = t;
+    cartelGuia.style.display = 'block';
+  } catch (e) {}
+};
+btnPausar.addEventListener('click', function () { cartelGuia.style.display = 'none'; });
+btnTerminar.addEventListener('click', function () { cartelGuia.style.display = 'none'; });
